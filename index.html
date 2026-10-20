@@ -280,7 +280,7 @@
       </div>
       <div class="card">
         <div class="row"><span class="label-caps">Детализация</span><span class="value" id="tx-detail-v">50</span></div>
-        <input type="range" id="tx-detail" min="2" max="200" value="50">
+        <input type="range" id="tx-detail" min="2" max="2000" value="50">
         <div class="row"><span class="label-caps">Заполнение</span><span class="value" id="tx-density-v">62%</span></div>
         <input type="range" id="tx-density" min="0" max="100" value="62">
       </div>
@@ -301,7 +301,8 @@
       </div>
       <div class="card">
         <div class="row"><span class="label-caps">Детализация</span><span class="value" id="im-detail-v">200</span></div>
-        <input type="range" id="im-detail" min="2" max="200" value="200">
+        <input type="range" id="im-detail" min="2" max="2000" value="200">
+        <p class="hint" id="im-detail-hint" style="margin-top:6px"></p>
         <div class="row"><span class="label-caps">Контраст</span><span class="value" id="im-contrast-v">92</span></div>
         <input type="range" id="im-contrast" min="-100" max="100" value="92">
         <div class="row"><span class="label-caps">Яркость</span><span class="value" id="im-bright-v">68</span></div>
@@ -435,7 +436,7 @@
       </div>
       <div class="card">
         <div class="row"><span class="label-caps">Детализация</span><span class="value" id="tt-detail-v">48</span></div>
-        <input type="range" id="tt-detail" min="2" max="200" value="48">
+        <input type="range" id="tt-detail" min="2" max="2000" value="48">
         <div class="row">
           <span class="label">Инверсия</span>
           <div class="seg" style="width:150px">
@@ -548,6 +549,7 @@
           <button data-m="scramble" type="button">Перебор кода</button>
           <button data-m="codedrift" type="button">Дрейф кода</button>
           <button data-m="dashrun" type="button">Бег пунктира</button>
+          <button class="is-on" data-m="shuffle" type="button">Шевеление точек</button>
         </div>
 
         <div class="row"><span class="label-caps">Скорость</span><span class="value" id="an-speed-v">18</span></div>
@@ -556,6 +558,10 @@
         <div class="row"><span class="label-caps">Скорость символов</span><span class="value" id="an-scr-v">150</span></div>
         <input type="range" id="an-scr" min="1" max="150" value="150">
 
+        <div class="row"><span class="label-caps">Размах шевеления</span><span class="value" id="an-sh-amp-v">22%</span></div>
+        <input type="range" id="an-sh-amp" min="0" max="100" value="22">
+        <div class="row"><span class="label-caps">Темп шевеления</span><span class="value" id="an-sh-speed-v">40</span></div>
+        <input type="range" id="an-sh-speed" min="1" max="150" value="40">
         <div class="row"><span class="label-caps">Амплитуда</span><span class="value" id="an-amp-v">200%</span></div>
         <input type="range" id="an-amp" min="0" max="200" value="200">
 
@@ -690,8 +696,9 @@
     },
     anim: {
       on: 1,
-      modes: { wave: 0, scramble: 0, codedrift: 0, dashrun: 0 },
-      speed: 18, scrSpeed: 150, amp: 200, dur: 8, fps: 30, loop: 'seamless'
+      modes: { wave: 0, scramble: 0, codedrift: 0, dashrun: 0, shuffle: 1 },
+      speed: 18, scrSpeed: 150, amp: 200, dur: 8, fps: 30, loop: 'seamless',
+      shAmp: 22, shSpeed: 40
     },
     grad: { on: 1, ang: 103, c1: '#3C6850', c2: '#3B5F5B', c3: '#5C4980' },
     rev: {
@@ -778,7 +785,7 @@
 
   function animAt(ph) {
     var A = {
-      ph: ph, k: 1, wave: 0, wph: 0, dashPh: 0,
+      ph: ph, k: 1, wave: 0, wph: 0, dashPh: 0, shAmp: 0, shK: 1,
       // rq: 0 — резкий снимок, 1 — только точки. Без анимации берём ползунок
       // «Прогресс», чтобы результат точками можно было выкрутить и скачать статикой.
       rq: revOn() ? state.rev.manual / 100 : 1,
@@ -798,6 +805,15 @@
     // Пунктир «едет» на целое число периодов за цикл, поэтому на стыке узор
     // совпадает сам с собой. Ниже PIVOT ход укорочен — точки качаются на месте.
     if (m.dashrun) A.dashPh = mm >= 1 ? ph * k : there(mm, 1, ang);
+    /* Шевеление: каждая точка ходит по маленькой окружности вокруг своей ячейки,
+       у каждой — своя начальная фаза, поэтому соседи не качаются в такт и это
+       читается как шафл, а не как общая тряска кадра. Полный оборот за целое
+       число тактов, значит кадр фазы 1 совпадает с кадром фазы 0.              */
+    if (m.shuffle) {
+      var sh = spd(state.anim.shSpeed, 6);
+      A.shAmp = state.anim.shAmp / 100 * 0.45 * sh.m;   // максимум — 0.45 ячейки
+      A.shK = sh.k;
+    }
     if (revOn()) {
       // «Бесшовный» — туда-обратно: снимок → точки → снимок. Односторонний
       // переход бесшовным быть не может, кадр фазы 1 не бывает одновременно
@@ -1444,6 +1460,19 @@
   /* Локальный прогресс ячейки. Фронт шириной rf едет от -rf до 1+rf, поэтому при
      rq=0 он равен 0 у ВСЕХ ячеек, а при rq=1 — единице у всех, включая ячейку с
      t=1. Это и есть доказательство стыка: кадр фазы 1 совпадает с кадром фазы 0. */
+  /* Фазы шевеления — таблица на 1024 позиции. Иначе на полутора миллионах ячеек
+     пришлось бы считать по два синуса на точку в каждом кадре.                */
+  var SH_N = 1024, shCos = new Float32Array(SH_N), shSin = new Float32Array(SH_N);
+  function shTable(A) {
+    var base = 2 * Math.PI * A.ph * A.shK;
+    for (var i = 0; i < SH_N; i++) {
+      var a = base + i / SH_N * 2 * Math.PI;
+      shCos[i] = Math.cos(a) * A.shAmp;
+      shSin[i] = Math.sin(a) * A.shAmp;
+    }
+  }
+  function shSlot(idx) { return (Math.imul(idx, 2654435761) >>> 22) & (SH_N - 1); }
+
   function revAt(t, rq, rf) {
     var u = (rq * (1 + 2 * rf) - rf - t) / rf;
     u = u < 0 ? 0 : u > 1 ? 1 : u;
@@ -1811,6 +1840,7 @@
       var glyphCell = state.code.size / 100;
       var gOn = gradOn(), GL = gOn ? gradLine(w, h, state.grad.ang) : null;
       var rOn = revOn() && A.rq < 1, RF = rOn ? revField(grid) : null;
+      if (A.shAmp) shTable(A);
       for (var y = 0; y < h; y++) {
         for (var x = 0; x < w; x++) {
           var idx = y * w + x;
@@ -1821,24 +1851,26 @@
             if (sc <= 0) continue;          // ячейка ещё не превратилась — там снимок
           }
           var band = gOn ? gradBand(GL, x + 0.5, y + 0.5) : 0;
+          var shx = 0, shy = 0;
+          if (A.shAmp) { var sl = shSlot(idx); shx = shCos[sl]; shy = shSin[sl]; }
           if (code && idx in code) {        // ячейка отдана под символ — фигуру не рисуем
             // Масштаб появления обязан попасть и в знаки: glyphMarkup центрирует
             // по переданному размеру ячейки, поэтому домножаем именно его —
             // это ровно то же, что gk = k2 * sc в canvas-ветке.
-            bucket(texts, band, glyphMarkup(code[idx], x, y, glyphCell * sc));
+            bucket(texts, band, glyphMarkup(code[idx], x + shx, y + shy, glyphCell * sc));
             continue;
           }
           var tx = (x + off + padX) / k - box.x;
           var ty = (y + off + padY) / k - box.y;
           var tr;
-          if (sc === 1 && !(rOn && RF.dx)) {
+          if (sc === 1 && !(rOn && RF.dx) && !A.shAmp) {
             tr = 'translate(' + fmt(tx) + ' ' + fmt(ty) + ')';
           } else {
             // Масштаб вокруг центра ячейки плюс разлёт. Центр ячейки в системе
             // внешнего scale(k) — это (x+0.5)/k, поэтому сдвиг тоже делим на k.
             var ccx = (x + 0.5) / k, ccy = (y + 0.5) / k;
-            var ox = RF && RF.dx ? RF.dx[idx] * (1 - sc) / k : 0;
-            var oy = RF && RF.dy ? RF.dy[idx] * (1 - sc) / k : 0;
+            var ox = (RF && RF.dx ? RF.dx[idx] * (1 - sc) : 0) / k + shx / k;
+            var oy = (RF && RF.dy ? RF.dy[idx] * (1 - sc) : 0) / k + shy / k;
             tr = 'translate(' + fmt(ccx + ox + sc * (tx - ccx)) + ' ' +
               fmt(ccy + oy + sc * (ty - ccy)) + ') scale(' + fmt(sc) + ')';
           }
@@ -1850,7 +1882,7 @@
     // размер экспорта: на «Текстуре» задаётся вручную, иначе — по пропорциям сетки
     var outW, outH;
     if (state.tab === 'texture') { outW = state.size.w; outH = state.size.h; }
-    else { outW = w * 12; outH = h * 12; }
+    else { var opx = cellPx(w, h); outW = w * opx; outH = h * opx; }
 
     var bg = bgColor(), bgIm = bgImage();
     // Картинку кладём как data-URL: скачанный SVG должен открываться сам по себе,
@@ -2160,6 +2192,7 @@
     ctx.fillStyle = gradOn() ? canvasGrad(ctx, w, h) : state.fg;
 
     if (!patternOn()) { drawEdge(ctx, W, H, A); return; }
+    if (A.shAmp) shTable(A);
     var code = codeMap(cells, w, A);
     var glyphCell = state.code.size / 100;
 
@@ -2173,8 +2206,12 @@
     var Ce = G.cx - G.cx * co + G.cy * si;
     var Cf = G.cy - G.cx * si - G.cy * co;
 
+    /* Замерено в Chrome: заливка одного Path2D выше ~180 100 подпутей молча не
+       рисует ничего — fill() отрабатывает за миллисекунды и холст остаётся
+       пустым. Поэтому путь режем на части и заливаем по мере набора.          */
+    var PATH_CAP = 120000;
     var agg = base ? new Path2D() : null, glyphs = new Path2D();
-    var hasShape = false, hasGlyph = false;
+    var hasShape = false, hasGlyph = false, nShape = 0, nGlyph = 0;
 
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
@@ -2190,10 +2227,12 @@
           if (gp) {
             var g = glyphPath(code[idx]);
             var k2 = glyphCell / Math.max(g.w, g.h);
-            var gk = k2 * sc;
+            var gk = k2 * sc, gsl = A.shAmp ? shSlot(idx) : -1;
             glyphs.addPath(gp, new DOMMatrix([gk, 0, 0, gk,
-              x + 0.5 - g.w * gk / 2, y + 0.5 - g.h * gk / 2]));
+              x + 0.5 - g.w * gk / 2 + (gsl < 0 ? 0 : shCos[gsl]),
+              y + 0.5 - g.h * gk / 2 + (gsl < 0 ? 0 : shSin[gsl])]));
             hasGlyph = true;
+            if (++nGlyph >= PATH_CAP) { ctx.fill(glyphs, 'evenodd'); glyphs = new Path2D(); nGlyph = 0; }
           }
           continue;
         }
@@ -2201,6 +2240,7 @@
         var ty = (y + off + G.padY) / k - box.y;
         var ma = k * co, mb = k * si, mc = -k * si, md = k * co;
         var me = k * (Ce + tx), mf = k * (Cf + ty);
+        if (A.shAmp) { var sl = shSlot(idx); me += shCos[sl]; mf += shSin[sl]; }
         if (sc !== 1) {
           // Масштаб вокруг центра ячейки: матрицу собираем числами, а не цепочкой
           // DOMMatrix-вызовов — на 8000 ячеек это заметно.
@@ -2214,6 +2254,7 @@
         if (base) {
           agg.addPath(base, new DOMMatrix([ma, mb, mc, md, me, mf]));
           hasShape = true;
+          if (++nShape >= PATH_CAP) { ctx.fill(agg); agg = new Path2D(); nShape = 0; }
         } else if (sprite) {
           // у растрового элемента цвет вшит в спрайт, поэтому полосу выбираем здесь
           var spr = GLc ? customSprite(bandColor(gradBand(GLc, x + 0.5, y + 0.5))) : sprite;
@@ -2239,12 +2280,23 @@
     return punchGrid(baseGrid);
   }
 
+  /* Пикселей на ячейку. Раньше было жёстко 12, и на высокой «Детализации» кадр
+     улетал за предел холста: при 1400 колонках выходило 16800 px по стороне, а
+     Chrome держит 16384 — такой холст молча отдаёт пустую картинку. Поэтому
+     ниже порога оставляем прежние 12, а выше ужимаем ячейку.                  */
+  var EXP_MAX_SIDE = 8192, EXP_MAX_PX = 26e6;
+  function cellPx(w, h) {
+    var k = Math.min(12, EXP_MAX_SIDE / Math.max(w, h), Math.sqrt(EXP_MAX_PX / (w * h)));
+    return Math.max(1, Math.floor(k));
+  }
+
   function exportSize() {
     if (state.tab === 'texture') return { w: state.size.w, h: state.size.h };
     var g = frameGrid(animAt(0));
     if (!g) return null;
+    var px = cellPx(g.w, g.h);
     // кодеки требуют чётные стороны
-    return { w: (g.w * 12) & ~1, h: (g.h * 12) & ~1 };
+    return { w: (g.w * px) & ~1, h: (g.h * px) & ~1 };
   }
 
   function currentSVG() {
@@ -2290,9 +2342,7 @@
     if (window.__tpSync) window.__tpSync();
   }
 
-  function startAnim() {
-    var d = exportSize();
-    if (!d) { showEmpty(); return; }
+  function ensureAnimCanvas(d) {
     if (!animCv) {
       animCv = document.createElement('canvas');
       prevCv = document.createElement('canvas');
@@ -2304,6 +2354,12 @@
     prevCv.width = Math.max(1, Math.round(d.w * pk));
     prevCv.height = Math.max(1, Math.round(d.h * pk));
     prevCtx = prevCv.getContext('2d');
+  }
+
+  function startAnim() {
+    var d = exportSize();
+    if (!d) { showEmpty(); return; }
+    ensureAnimCanvas(d);
 
     stage.classList.add('checker');
     stage.innerHTML = ''; stage.appendChild(animCv); stage.appendChild(maskLayer);
@@ -2329,6 +2385,13 @@
   }
 
   /* ---------- render ---------- */
+  /* Статическое превью собирается как SVG-дерево в DOM, а это по узлу на точку.
+     Замерено: 200 колонок — 19 тыс. узлов и ~0.6 с, 400 — 75 тыс. и 3.3 с, 550 —
+     141 тыс. и 5.5 с. Дальше вкладка просто встаёт, поэтому выше бюджета кадр
+     рисуем холстом: на экране то же самое, но за миллисекунды. SVG при этом
+     никуда не девается — он собирается на скачивании.                         */
+  var SVG_CELL_BUDGET = 60000;
+
   function render() {
     baseGrid = null;
     if (state.anim.on) { startAnim(); return; }
@@ -2338,6 +2401,8 @@
     curPhase = 0;
     var grid = frameGrid(A);
     if (!grid) { showEmpty(); return; }
+
+    if (grid.w * grid.h > SVG_CELL_BUDGET) { renderStill(A); return; }
 
     lastSVG = toSVG(grid, A);
     lastAspect = state.tab === 'texture'
@@ -2349,6 +2414,22 @@
     stage.classList.add('checker');
     stage.innerHTML = fluidSVG;
     stage.appendChild(maskLayer);
+    layoutStage();
+  }
+
+  // Один кадр на холсте, без цикла анимации: та же подготовка, что в startAnim.
+  function renderStill(A) {
+    var d = exportSize();
+    if (!d) { showEmpty(); return; }
+    ensureAnimCanvas(d);
+    paintFrame(animCtx, animCv.width, animCv.height, curPhase);
+    prevCtx.clearRect(0, 0, prevCv.width, prevCv.height);
+    prevCtx.drawImage(animCv, 0, 0, prevCv.width, prevCv.height);
+    lastSVG = '';                 // собирается на скачивании, здесь не нужен
+    stage.classList.add('checker');
+    stage.innerHTML = ''; stage.appendChild(animCv); stage.appendChild(maskLayer);
+    preview.innerHTML = ''; preview.appendChild(prevCv);
+    lastAspect = d;
     layoutStage();
   }
 
@@ -2367,7 +2448,25 @@
 
   slider('tx-detail', function (v) { state.texture.detail = v; });
   slider('tx-density', function (v) { state.texture.density = v; }, function (v) { return v + '%'; });
-  slider('im-detail', function (v) { state.image.detail = v; });
+  slider('im-detail', function (v) { state.image.detail = v; syncDetailHint(); });
+
+  /* Честно показываем цену высокой детализации: сколько ячеек, какой выйдет кадр
+     и чем за это платит превью. Считаем по реальным пропорциям снимка. */
+  function syncDetailHint() {
+    var el = document.getElementById('im-detail-hint');
+    var img = state.image.img;
+    if (!img) { el.textContent = ''; return; }
+    var w = state.image.detail;
+    var h = Math.max(2, Math.round(w * img.height / img.width));
+    var px = cellPx(w, h), cells = w * h;
+    var txt = w + '\u00D7' + h + ' ячеек, кадр ' + (w * px) + '\u00D7' + (h * px) + ' px' +
+      (px < 12 ? ' (по ' + px + ' px на точку — иначе кадр выходит за предел холста)' : '');
+    if (cells > SVG_CELL_BUDGET) {
+      txt += '. Превью рисуется холстом, а не SVG: по узлу на точку вкладка не тянет. ' +
+        'Видео пишется как обычно, SVG — с предупреждением.';
+    }
+    el.textContent = txt;
+  }
   slider('im-contrast', function (v) { state.image.contrast = v; });
   slider('im-bright', function (v) { state.image.bright = v; });
   slider('tt-detail', function (v) { state.text.detail = v; });
@@ -2643,7 +2742,7 @@
         state.image.url = fr.result;
         state.image.ver++;              // ключ кэша контура
         markLoaded('im-drop', f.name);
-        syncHint(); render();
+        syncHint(); syncDetailHint(); render();
       };
       img.src = fr.result;
     };
@@ -2717,6 +2816,16 @@
   }
 
   document.getElementById('download').addEventListener('click', function () {
+    // На высокой «Детализации» в SVG уходит по узлу на точку: сотни тысяч узлов
+    // собираются долго и открываются не везде. Предупреждаем до сборки, а не
+    // после — иначе вкладка просто встанет без объяснений.
+    var g = frameGrid(animAt(state.anim.on ? curPhase : 0));
+    if (g && g.w * g.h > SVG_CELL_BUDGET) {
+      var mln = (g.w * g.h / 1e6).toFixed(1);
+      if (!confirm('При такой детализации в SVG уйдёт до ' + mln + ' млн узлов: файл будет ' +
+        'на десятки мегабайт, собираться — секунды, а Figma и Illustrator могут его не ' +
+        'открыть.\n\nДля растра лучше снять кадр видео.\n\nВсё равно собрать SVG?')) return;
+    }
     var svg = currentSVG();
     if (!svg) return;
     saveBlob(new Blob([svg], { type: 'image/svg+xml' }), 'xrpl-pixel-' + state.tab + '.svg');
@@ -2747,6 +2856,8 @@
   slider('an-speed', function (v) { state.anim.speed = v; });
   slider('an-scr', function (v) { state.anim.scrSpeed = v; });
   slider('an-amp', function (v) { state.anim.amp = v; }, function (v) { return v + '%'; });
+  slider('an-sh-amp', function (v) { state.anim.shAmp = v; }, function (v) { return v + '%'; });
+  slider('an-sh-speed', function (v) { state.anim.shSpeed = v; });
   slider('an-dur', function (v) { state.anim.dur = v; }, function (v) { return v + ' с'; });
   segGroup('an-fps', function (v) { state.anim.fps = +v; });
   segGroup('an-loop', function (v) { state.anim.loop = v; });
