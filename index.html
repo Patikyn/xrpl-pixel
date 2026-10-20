@@ -294,18 +294,18 @@
       <div class="card">
         <div class="row"><span class="label-caps">Стиль дизеринга</span></div>
         <div class="seg" id="im-style">
-          <button class="is-on" data-v="soft" type="button">Мягкий</button>
-          <button data-v="retro" type="button">Ретро</button>
+          <button data-v="soft" type="button">Мягкий</button>
+          <button class="is-on" data-v="retro" type="button">Ретро</button>
           <button data-v="sharp" type="button">Резкий</button>
         </div>
       </div>
       <div class="card">
-        <div class="row"><span class="label-caps">Детализация</span><span class="value" id="im-detail-v">80</span></div>
-        <input type="range" id="im-detail" min="2" max="200" value="80">
-        <div class="row"><span class="label-caps">Контраст</span><span class="value" id="im-contrast-v">0</span></div>
-        <input type="range" id="im-contrast" min="-100" max="100" value="0">
-        <div class="row"><span class="label-caps">Яркость</span><span class="value" id="im-bright-v">0</span></div>
-        <input type="range" id="im-bright" min="-100" max="100" value="0">
+        <div class="row"><span class="label-caps">Детализация</span><span class="value" id="im-detail-v">200</span></div>
+        <input type="range" id="im-detail" min="2" max="200" value="200">
+        <div class="row"><span class="label-caps">Контраст</span><span class="value" id="im-contrast-v">92</span></div>
+        <input type="range" id="im-contrast" min="-100" max="100" value="92">
+        <div class="row"><span class="label-caps">Яркость</span><span class="value" id="im-bright-v">68</span></div>
+        <input type="range" id="im-bright" min="-100" max="100" value="68">
         <div class="row">
           <span class="label">Инверсия</span>
           <div class="seg" style="width:150px">
@@ -356,18 +356,18 @@
         <div class="row">
           <span class="label">Переход в точки</span>
           <div class="seg" style="width:150px" id="rv-on">
-            <button class="is-on" data-v="0" type="button">Нет</button>
-            <button data-v="1" type="button">Да</button>
+            <button data-v="0" type="button">Нет</button>
+            <button class="is-on" data-v="1" type="button">Да</button>
           </div>
         </div>
-        <div id="rv-body" class="hidden" style="margin-top:14px">
+        <div id="rv-body" style="margin-top:14px">
           <div class="row"><span class="label-caps">Порядок</span></div>
           <div class="chips" id="rv-variant">
-            <button class="is-on" data-v="wipe" type="button">Шторка</button>
+            <button data-v="wipe" type="button">Шторка</button>
             <button data-v="scatter" type="button">Рассыпание</button>
             <button data-v="dissolve" type="button">Растворение</button>
             <button data-v="bloom" type="button">Наплыв</button>
-            <button data-v="tone" type="button">По тону</button>
+            <button class="is-on" data-v="tone" type="button">По тону</button>
           </div>
 
           <div class="row" style="margin-top:14px"><span class="label-caps">Прогресс</span><span class="value" id="rv-manual-v">100%</span></div>
@@ -411,8 +411,8 @@
               <button data-v="spring" type="button">Отскок</button>
             </div>
           </div>
-          <div class="row" style="margin-top:12px"><span class="label-caps">Выдержка на точках</span><span class="value" id="rv-dwell-v">35%</span></div>
-          <input type="range" id="rv-dwell" min="0" max="100" value="35">
+          <div class="row" style="margin-top:12px"><span class="label-caps">Выдержка на точках</span><span class="value" id="rv-dwell-v">92%</span></div>
+          <input type="range" id="rv-dwell" min="0" max="100" value="92">
           <div class="row"><span class="label-caps">Такты за ролик</span><span class="value" id="rv-cycles-v">1</span></div>
           <input type="range" id="rv-cycles" min="1" max="4" value="1">
           <p class="hint" id="rv-hint"></p>
@@ -423,7 +423,7 @@
     <!-- ===== Текст ===== -->
     <section class="panel hidden" data-panel="text">
       <div class="card">
-        <input class="field" id="tt-value" type="text" value="ARTYDEVS" placeholder="Введите текст" style="margin-bottom:8px">
+        <input class="field" id="tt-value" type="text" value="XRPL" placeholder="Введите текст" style="margin-bottom:8px">
         <select class="field" id="tt-font">
           <option value="Arial Black">Arial Black</option>
           <option value="Helvetica">Helvetica</option>
@@ -466,16 +466,16 @@
       <div class="row">
         <span class="label">Градиент</span>
         <div class="seg" style="width:150px" id="gr-on">
-          <button class="is-on" data-v="0" type="button">Нет</button>
-          <button data-v="1" type="button">Да</button>
+          <button data-v="0" type="button">Нет</button>
+          <button class="is-on" data-v="1" type="button">Да</button>
         </div>
       </div>
-      <div id="gr-body" class="hidden" style="margin-top:14px">
+      <div id="gr-body" style="margin-top:14px">
         <div class="row"><span class="label-caps">Угол</span><span class="value" id="gr-ang-v">103°</span></div>
-        <input type="range" id="gr-ang" min="0" max="355" step="5" value="103">
-        <div class="swatch"><input type="color" id="c-g1" value="#4CBA8B"><span>Начало</span></div>
-        <div class="swatch" style="margin-top:8px"><input type="color" id="c-g2" value="#6FB6AF"><span>Середина</span></div>
-        <div class="swatch" style="margin-top:8px"><input type="color" id="c-g3" value="#C0AEDB"><span>Конец</span></div>
+        <input type="range" id="gr-ang" min="0" max="359" value="103">
+        <div class="swatch"><input type="color" id="c-g1" value="#3C6850"><span>Начало</span></div>
+        <div class="swatch" style="margin-top:8px"><input type="color" id="c-g2" value="#3B5F5B"><span>Середина</span></div>
+        <div class="swatch" style="margin-top:8px"><input type="color" id="c-g3" value="#5C4980"><span>Конец</span></div>
         <p class="hint">Красит и точки, и символы по положению в кадре. В SVG выводится плоскими заливками по полосам — такой файл Figma и Illustrator открывают без правок.</p>
       </div>
     </div>
@@ -485,11 +485,11 @@
       <div class="row">
         <span class="label">Внедрить код</span>
         <div class="seg" style="width:150px">
-          <button data-code="0" type="button">Нет</button>
-          <button class="is-on" data-code="1" type="button">Да</button>
+          <button class="is-on" data-code="0" type="button">Нет</button>
+          <button data-code="1" type="button">Да</button>
         </div>
       </div>
-      <div id="code-body" style="margin-top:14px">
+      <div id="code-body" class="hidden" style="margin-top:14px">
         <div class="row"><span class="label-caps">Символы</span><span class="value" id="code-count">0 / 10</span></div>
         <div class="glyphs" id="glyphs"></div>
 
@@ -537,30 +537,30 @@
       <div class="row">
         <span class="label">Анимация</span>
         <div class="seg" style="width:150px">
-          <button class="is-on" data-anim="0" type="button">Нет</button>
-          <button data-anim="1" type="button">Да</button>
+          <button data-anim="0" type="button">Нет</button>
+          <button class="is-on" data-anim="1" type="button">Да</button>
         </div>
       </div>
-      <div id="anim-body" class="hidden" style="margin-top:14px">
+      <div id="anim-body" style="margin-top:14px">
         <div class="row"><span class="label-caps">Что двигается</span></div>
         <div class="chips" id="anim-modes">
-          <button class="is-on" data-m="wave" type="button">Волна</button>
+          <button data-m="wave" type="button">Волна</button>
           <button data-m="scramble" type="button">Перебор кода</button>
           <button data-m="codedrift" type="button">Дрейф кода</button>
           <button data-m="dashrun" type="button">Бег пунктира</button>
         </div>
 
-        <div class="row"><span class="label-caps">Скорость</span><span class="value" id="an-speed-v">94</span></div>
-        <input type="range" id="an-speed" min="1" max="150" value="94">
+        <div class="row"><span class="label-caps">Скорость</span><span class="value" id="an-speed-v">18</span></div>
+        <input type="range" id="an-speed" min="1" max="150" value="18">
 
-        <div class="row"><span class="label-caps">Скорость символов</span><span class="value" id="an-scr-v">82</span></div>
-        <input type="range" id="an-scr" min="1" max="150" value="82">
+        <div class="row"><span class="label-caps">Скорость символов</span><span class="value" id="an-scr-v">150</span></div>
+        <input type="range" id="an-scr" min="1" max="150" value="150">
 
-        <div class="row"><span class="label-caps">Амплитуда</span><span class="value" id="an-amp-v">100%</span></div>
-        <input type="range" id="an-amp" min="0" max="200" value="100">
+        <div class="row"><span class="label-caps">Амплитуда</span><span class="value" id="an-amp-v">200%</span></div>
+        <input type="range" id="an-amp" min="0" max="200" value="200">
 
-        <div class="row"><span class="label-caps">Длительность</span><span class="value" id="an-dur-v">4 с</span></div>
-        <input type="range" id="an-dur" min="1" max="20" value="4">
+        <div class="row"><span class="label-caps">Длительность</span><span class="value" id="an-dur-v">8 с</span></div>
+        <input type="range" id="an-dur" min="1" max="20" value="8">
 
         <div class="row" style="margin-bottom:14px">
           <span class="label">Кадров/с</span>
@@ -643,7 +643,7 @@
       </div>
     </div>
     <div class="tp-row tp-fields">
-      <label class="tp-f">Длина<input id="tp-dur" type="number" min="0.5" max="30" step="0.5" value="4"></label>
+      <label class="tp-f">Длина<input id="tp-dur" type="number" min="0.5" max="30" step="0.5" value="8"></label>
       <label class="tp-f">Скорость<input id="tp-speed" type="number" min="0.1" max="8" step="0.1" value="1"></label>
       <label class="tp-f">FPS<input id="tp-fps" type="number" min="5" max="60" step="1" value="30"></label>
       <label class="tp-f">Формат<select id="tp-fmt"></select></label>
@@ -678,26 +678,26 @@
     seed: 1337,
     size: { w: 1080, h: 1350 },
     texture: { detail: 50, density: 62 },
-    image: { detail: 80, style: 'soft', contrast: 0, bright: 0, invert: 0, img: null, url: '', ver: 0 },
+    image: { detail: 200, style: 'retro', contrast: 92, bright: 68, invert: 0, img: null, url: '', ver: 0 },
     edge: {
       on: 0, levels: 3, share: 65, width: 4, step: 18, dash: 25,
       color: '#FFFFFF', photo: 1, pattern: 1
     },
-    text: { value: 'ARTYDEVS', font: 'Arial Black', detail: 48, invert: 0 },
+    text: { value: 'XRPL', font: 'Arial Black', detail: 48, invert: 0 },
     code: {
-      on: 1, glyphs: ['1', '0', '1', '#', '@', '!'], share: 50,
+      on: 0, glyphs: ['1', '0', '1', '#', '@', '!'], share: 50,
       font: 'Arial Black', size: 66, clustered: 1
     },
     anim: {
-      on: 0,
-      modes: { wave: 1, scramble: 0, codedrift: 0, dashrun: 0 },
-      speed: 94, scrSpeed: 82, amp: 100, dur: 4, fps: 30, loop: 'seamless'
+      on: 1,
+      modes: { wave: 0, scramble: 0, codedrift: 0, dashrun: 0 },
+      speed: 18, scrSpeed: 150, amp: 200, dur: 8, fps: 30, loop: 'seamless'
     },
-    grad: { on: 0, ang: 103, c1: '#4CBA8B', c2: '#6FB6AF', c3: '#C0AEDB' },
+    grad: { on: 1, ang: 103, c1: '#3C6850', c2: '#3B5F5B', c3: '#5C4980' },
     rev: {
-      on: 0, variant: 'wipe', manual: 100, curve: 'smooth',
+      on: 1, variant: 'tone', manual: 100, curve: 'smooth',
       ang: 180, soft: 18, tilt: 0, jag: 20, grain: 50, drift: 45, dir: 0,
-      dwell: 35, cycles: 1
+      dwell: 92, cycles: 1
     },
     mask: { layer: 'off', tool: 'paint', size: 18 },
     bg: { mode: 'none', color: '#00B140', img: null, url: '', fit: 'cover' },
