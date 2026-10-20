@@ -441,8 +441,8 @@
               <button data-v="spring" type="button">Отскок</button>
             </div>
           </div>
-          <div class="row" style="margin-top:12px"><span class="label-caps">Переход за</span><span class="value" id="rv-secs-v">8.0 с</span></div>
-          <input type="range" id="rv-secs" min="1" max="200" value="80">
+          <div class="row" style="margin-top:12px"><span class="label-caps">Переход за</span><span class="value" id="rv-secs-v">8.1 с</span></div>
+          <input type="range" id="rv-secs" min="1" max="200" value="81">
           <div class="row"><span class="label-caps">Такты за ролик</span><span class="value" id="rv-cycles-v">1</span></div>
           <input type="range" id="rv-cycles" min="1" max="4" value="1">
           <p class="hint" id="rv-hint"></p>
@@ -681,7 +681,7 @@
       <label class="tp-f">Длина<input id="tp-dur" type="number" min="0.5" max="30" step="0.5" value="16"></label>
       <label class="tp-f">Скорость<input id="tp-speed" type="number" min="0.1" max="8" step="0.1" value="1"></label>
       <label class="tp-f">FPS<input id="tp-fps" type="number" min="5" max="60" step="1" value="60"></label>
-      <label class="tp-f">Переход<input id="tp-rev" type="number" min="0.1" max="20" step="0.1" value="8"></label>
+      <label class="tp-f">Переход<input id="tp-rev" type="number" min="0.1" max="20" step="0.1" value="8.1"></label>
       <label class="tp-f">Формат<select id="tp-fmt"></select></label>
     </div>
     <p class="tp-note" id="tp-note"></p>
@@ -736,7 +736,7 @@
     rev: {
       on: 1, variant: 'bloom', manual: 100, curve: 'smooth',
       ang: 180, soft: 18, tilt: 0, jag: 20, grain: 50, drift: 45, dir: 0,
-      secs: 8, cycles: 1
+      secs: 8.1, cycles: 1
     },
     mask: { layer: 'off', tool: 'paint', size: 18 },
     bg: { mode: 'black', color: '#00B140', img: null, url: '', fit: 'cover' },
