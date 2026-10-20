@@ -252,8 +252,8 @@
   </header>
 
   <nav class="tabs">
-    <button class="tab is-active" data-tab="texture" type="button">Текстура</button>
-    <button class="tab" data-tab="image" type="button">Изображение</button>
+    <button class="tab" data-tab="texture" type="button">Текстура</button>
+    <button class="tab is-active" data-tab="image" type="button">Изображение</button>
     <button class="tab" data-tab="text" type="button">Текст</button>
   </nav>
 
@@ -263,12 +263,12 @@
       <div class="row">
         <span class="label">Картинка сверху</span>
         <div class="seg" style="width:150px" id="ov-on">
-          <button class="is-on" data-v="0" type="button">Нет</button>
-          <button data-v="1" type="button">Да</button>
+          <button data-v="0" type="button">Нет</button>
+          <button class="is-on" data-v="1" type="button">Да</button>
         </div>
       </div>
       <label class="file-btn" id="ov-drop" style="margin-top:12px">Загрузить PNG<input type="file" id="ov-file" accept="image/png,image/*"></label>
-      <div id="ov-body" class="hidden" style="margin-top:12px">
+      <div id="ov-body" style="margin-top:12px">
         <div class="row">
           <span class="label">Вписать</span>
           <div class="seg" style="width:190px" id="ov-fit">
@@ -290,7 +290,7 @@
 
     <div class="preview">
       <div class="preview-inner checker" id="preview"></div>
-      <button class="reroll-fab" id="reroll" type="button" title="Сгенерировать заново">
+      <button class="reroll-fab hidden" id="reroll" type="button" title="Сгенерировать заново">
         <svg width="15" height="15" viewBox="0 0 17 17" fill="none">
           <path d="M14.5 8.5a6 6 0 1 1-1.9-4.4M14.7 2v3.4h-3.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -298,7 +298,7 @@
     </div>
 
     <!-- ===== Текстура ===== -->
-    <section class="panel" data-panel="texture">
+    <section class="panel hidden" data-panel="texture">
       <div class="card">
         <div class="row"><span class="label-caps">Размер</span></div>
         <div class="size-row">
@@ -316,7 +316,7 @@
     </section>
 
     <!-- ===== Изображение ===== -->
-    <section class="panel hidden" data-panel="image">
+    <section class="panel" data-panel="image">
       <div class="card">
         <label class="file-btn" id="im-drop">Загрузить картинку<input type="file" id="im-file" accept="image/*"></label>
       </div>
@@ -332,10 +332,10 @@
         <div class="row"><span class="label-caps">Детализация</span><span class="value" id="im-detail-v">476</span></div>
         <input type="range" id="im-detail" min="2" max="2000" value="476">
         <p class="hint" id="im-detail-hint" style="margin-top:6px"></p>
-        <div class="row"><span class="label-caps">Контраст</span><span class="value" id="im-contrast-v">68</span></div>
-        <input type="range" id="im-contrast" min="-100" max="100" value="68">
-        <div class="row"><span class="label-caps">Яркость</span><span class="value" id="im-bright-v">32</span></div>
-        <input type="range" id="im-bright" min="-100" max="100" value="32">
+        <div class="row"><span class="label-caps">Контраст</span><span class="value" id="im-contrast-v">84</span></div>
+        <input type="range" id="im-contrast" min="-100" max="100" value="84">
+        <div class="row"><span class="label-caps">Яркость</span><span class="value" id="im-bright-v">75</span></div>
+        <input type="range" id="im-bright" min="-100" max="100" value="75">
         <div class="row">
           <span class="label">Инверсия</span>
           <div class="seg" style="width:150px">
@@ -441,8 +441,8 @@
               <button data-v="spring" type="button">Отскок</button>
             </div>
           </div>
-          <div class="row" style="margin-top:12px"><span class="label-caps">Переход за</span><span class="value" id="rv-secs-v">1.3 с</span></div>
-          <input type="range" id="rv-secs" min="1" max="200" value="13">
+          <div class="row" style="margin-top:12px"><span class="label-caps">Переход за</span><span class="value" id="rv-secs-v">6.1 с</span></div>
+          <input type="range" id="rv-secs" min="1" max="200" value="61">
           <div class="row"><span class="label-caps">Такты за ролик</span><span class="value" id="rv-cycles-v">1</span></div>
           <input type="range" id="rv-cycles" min="1" max="4" value="1">
           <p class="hint" id="rv-hint"></p>
@@ -587,22 +587,22 @@
         <div class="row"><span class="label-caps">Скорость символов</span><span class="value" id="an-scr-v">132</span></div>
         <input type="range" id="an-scr" min="1" max="150" value="132">
 
-        <div class="row"><span class="label-caps">Размах шевеления</span><span class="value" id="an-sh-amp-v">50%</span></div>
-        <input type="range" id="an-sh-amp" min="0" max="100" value="50">
-        <div class="row"><span class="label-caps">Темп шевеления</span><span class="value" id="an-sh-speed-v">40</span></div>
-        <input type="range" id="an-sh-speed" min="1" max="150" value="40">
+        <div class="row"><span class="label-caps">Размах шевеления</span><span class="value" id="an-sh-amp-v">48%</span></div>
+        <input type="range" id="an-sh-amp" min="0" max="100" value="48">
+        <div class="row"><span class="label-caps">Темп шевеления</span><span class="value" id="an-sh-speed-v">150</span></div>
+        <input type="range" id="an-sh-speed" min="1" max="150" value="150">
         <div class="row"><span class="label-caps">Амплитуда</span><span class="value" id="an-amp-v">200%</span></div>
         <input type="range" id="an-amp" min="0" max="200" value="200">
 
-        <div class="row"><span class="label-caps">Длительность</span><span class="value" id="an-dur-v">8 с</span></div>
-        <input type="range" id="an-dur" min="1" max="20" value="8">
+        <div class="row"><span class="label-caps">Длительность</span><span class="value" id="an-dur-v">10 с</span></div>
+        <input type="range" id="an-dur" min="1" max="20" value="10">
 
         <div class="row" style="margin-bottom:14px">
           <span class="label">Кадров/с</span>
           <div class="seg" style="width:170px" id="an-fps">
             <button data-v="24" type="button">24</button>
-            <button class="is-on" data-v="30" type="button">30</button>
-            <button data-v="60" type="button">60</button>
+            <button data-v="30" type="button">30</button>
+            <button class="is-on" data-v="60" type="button">60</button>
           </div>
         </div>
 
@@ -678,10 +678,10 @@
       </div>
     </div>
     <div class="tp-row tp-fields">
-      <label class="tp-f">Длина<input id="tp-dur" type="number" min="0.5" max="30" step="0.5" value="8"></label>
+      <label class="tp-f">Длина<input id="tp-dur" type="number" min="0.5" max="30" step="0.5" value="10"></label>
       <label class="tp-f">Скорость<input id="tp-speed" type="number" min="0.1" max="8" step="0.1" value="1"></label>
-      <label class="tp-f">FPS<input id="tp-fps" type="number" min="5" max="60" step="1" value="30"></label>
-      <label class="tp-f">Переход<input id="tp-rev" type="number" min="0.1" max="20" step="0.1" value="1.3"></label>
+      <label class="tp-f">FPS<input id="tp-fps" type="number" min="5" max="60" step="1" value="60"></label>
+      <label class="tp-f">Переход<input id="tp-rev" type="number" min="0.1" max="20" step="0.1" value="6.1"></label>
       <label class="tp-f">Формат<select id="tp-fmt"></select></label>
     </div>
     <p class="tp-note" id="tp-note"></p>
@@ -707,7 +707,7 @@
   };
 
   var state = {
-    tab: 'texture',
+    tab: 'image',
     shape: 'circle',
     custom: null,
     elScale: 92,
@@ -716,7 +716,7 @@
     seed: 1337,
     size: { w: 1080, h: 1350 },
     texture: { detail: 50, density: 62 },
-    image: { detail: 476, style: 'retro', contrast: 68, bright: 32, invert: 0, img: null, url: '', ver: 0 },
+    image: { detail: 476, style: 'retro', contrast: 84, bright: 75, invert: 0, img: null, url: '', ver: 0 },
     edge: {
       on: 0, levels: 3, share: 65, width: 4, step: 18, dash: 25,
       color: '#FFFFFF', photo: 1, pattern: 1
@@ -729,22 +729,22 @@
     anim: {
       on: 1,
       modes: { wave: 0, scramble: 0, codedrift: 0, dashrun: 0, shuffle: 1 },
-      speed: 62, scrSpeed: 132, amp: 200, dur: 8, fps: 30, loop: 'seamless',
-      shAmp: 50, shSpeed: 40
+      speed: 62, scrSpeed: 132, amp: 200, dur: 10, fps: 60, loop: 'seamless',
+      shAmp: 48, shSpeed: 150
     },
     grad: { on: 1, ang: 103, c1: '#3C6850', c2: '#3B5F5B', c3: '#5C4980' },
     rev: {
       on: 1, variant: 'bloom', manual: 100, curve: 'smooth',
       ang: 180, soft: 18, tilt: 0, jag: 20, grain: 50, drift: 45, dir: 0,
-      secs: 1.3, cycles: 1
+      secs: 6.1, cycles: 1
     },
     mask: { layer: 'off', tool: 'paint', size: 18 },
     bg: { mode: 'black', color: '#00B140', img: null, url: '', fit: 'cover' },
     // накладка поверх всех слоёв: лого, подпись, рамка — всё, что кладётся сверху
-    over: { on: 0, img: null, url: '', fit: 'contain', opacity: 100, scale: 100, x: 0, y: 0 },
+    over: { on: 1, img: null, url: '', fit: 'contain', opacity: 100, scale: 100, x: 0, y: 0 },
     // clip — монтажные границы ролика: in/out в долях цикла, speed — множитель темпа
     clip: { in: 0, out: 1, speed: 1 },
-    exp: { fmt: 'webm-alpha' }
+    exp: { fmt: 'mp4' }
   };
 
   var preview = document.getElementById('preview');
