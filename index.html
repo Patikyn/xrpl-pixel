@@ -174,9 +174,57 @@
   /* ---------- Stage ---------- */
   .stage {
     flex: 1; min-width: 0; height: 100vh;
-    display: flex; align-items: center; justify-content: center;
-    padding: 48px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 32px 48px 24px;
   }
+  .stage-wrap { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+
+  /* ---------- транспорт ---------- */
+  .transport {
+    width: 100%; max-width: 860px; flex: 0 0 auto;
+    margin-top: 18px; padding: 12px 14px;
+    background: #FFF; border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.08);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .tp-row { display: flex; align-items: center; gap: 12px; }
+  .tp-play {
+    width: 34px; height: 34px; flex: 0 0 auto;
+    border: 0; border-radius: 999px; background: #111; color: #FFF;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .tp-play:hover { background: #333; }
+  .tp-time { font-variant-numeric: tabular-nums; font-size: 12px; color: #6E6E6E; flex: 0 0 auto; min-width: 92px; }
+
+  /* Дорожка: активный участок — то, что попадёт в файл; ручки по краям его двигают. */
+  .tp-track {
+    position: relative; flex: 1; height: 26px; cursor: pointer;
+    display: flex; align-items: center; touch-action: none;
+  }
+  .tp-bar { position: absolute; left: 0; right: 0; height: 6px; border-radius: 999px; background: #ECECEC; }
+  .tp-in { position: absolute; height: 6px; border-radius: 999px; background: #111; }
+  .tp-head { position: absolute; width: 3px; height: 18px; border-radius: 2px; background: #FF3B30; pointer-events: none; }
+  .tp-grip {
+    position: absolute; width: 12px; height: 20px; border-radius: 4px;
+    background: #FFF; box-shadow: 0 0 0 1.5px #111; cursor: ew-resize; touch-action: none;
+  }
+  .tp-fields { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .tp-f { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #8A8A8A;
+    text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+  .tp-f input, .tp-f select {
+    width: 64px; height: 28px; padding: 0 6px; border: 1px solid #E6E6E6; border-radius: 8px;
+    font: 600 12px/1 inherit; color: #111; background: #FFF;
+    font-variant-numeric: tabular-nums;
+  }
+  .tp-f select { width: auto; max-width: 180px; }
+  .tp-spacer { flex: 1; }
+  .tp-btn {
+    height: 34px; padding: 0 16px; border: 0; border-radius: 999px;
+    font: 600 13px/1 inherit; cursor: pointer; background: #F0F0F0; color: #111;
+  }
+  .tp-btn.primary { background: #111; color: #FFF; }
+  .tp-btn:disabled { opacity: .45; cursor: default; }
+  .tp-note { font-size: 11px; color: #A0A0A0; line-height: 1.45; flex: 1; min-width: 0; margin: 0; }
   .stage-card {
     position: relative;
     border-radius: 12px; overflow: hidden;
@@ -576,7 +624,37 @@
 </aside>
 
 <main class="stage">
-  <div class="stage-card checker" id="stage"><canvas id="mask-layer"></canvas></div>
+  <div class="stage-wrap">
+    <div class="stage-card checker" id="stage"><canvas id="mask-layer"></canvas></div>
+  </div>
+
+  <section class="transport" id="transport">
+    <div class="tp-row">
+      <button class="tp-play" id="tp-play" type="button" title="Играть / пауза">
+        <svg width="12" height="13" viewBox="0 0 12 13" aria-hidden="true"><path id="tp-icon" d="M1 1l10 5.5L1 12z" fill="currentColor"/></svg>
+      </button>
+      <span class="tp-time" id="tp-time">0.0 / 4.0 с</span>
+      <div class="tp-track" id="tp-track">
+        <div class="tp-bar"></div>
+        <div class="tp-in" id="tp-in"></div>
+        <div class="tp-grip" id="tp-grip-a" title="Начало"></div>
+        <div class="tp-grip" id="tp-grip-b" title="Конец"></div>
+        <div class="tp-head" id="tp-head"></div>
+      </div>
+    </div>
+    <div class="tp-row tp-fields">
+      <label class="tp-f">Длина<input id="tp-dur" type="number" min="0.5" max="30" step="0.5" value="4"></label>
+      <label class="tp-f">Скорость<input id="tp-speed" type="number" min="0.1" max="8" step="0.1" value="1"></label>
+      <label class="tp-f">FPS<input id="tp-fps" type="number" min="5" max="60" step="1" value="30"></label>
+      <label class="tp-f">Формат<select id="tp-fmt"></select></label>
+    </div>
+    <div class="tp-row">
+      <p class="tp-note" id="tp-note"></p>
+      <span class="tp-spacer"></span>
+      <button class="tp-btn" id="tp-svg" type="button">Кадр в SVG</button>
+      <button class="tp-btn primary" id="tp-export" type="button">Скачать видео</button>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -623,12 +701,14 @@
     },
     mask: { layer: 'off', tool: 'paint', size: 18 },
     bg: { mode: 'none', color: '#00B140', img: null, url: '', fit: 'cover' },
+    // clip — монтажные границы ролика: in/out в долях цикла, speed — множитель темпа
+    clip: { in: 0, out: 1, speed: 1 },
     exp: { fmt: 'webm-alpha' }
   };
 
   var preview = document.getElementById('preview');
   var stage = document.getElementById('stage');
-  var stageWrap = document.querySelector('.stage');
+  var stageWrap = document.querySelector('.stage-wrap');
   var lastSVG = '';
   var lastAspect = null;
 
@@ -1266,7 +1346,9 @@
   // движении «Детализации» индексы меняются у всех ячеек, а хореография должна
   // остаться той же.
   function hcell(nx, ny, salt) {
-    var qx = (nx * 256) | 0, qy = (ny * 256) | 0;
+    // Квант заведомо больше любого достижимого числа ячеек: на 256 у высоких кадров
+    // соседние ряды попадали в одну корзину и повторяли хореографию.
+    var qx = (nx * 8192) | 0, qy = (ny * 8192) | 0;
     return hash01(Math.imul(qx, 73856093) ^ Math.imul(qy, 19349663) ^
       Math.imul(salt + 1, 0x27D4EB2D) ^ Math.imul(state.seed | 0, 0x9E3779B1));
   }
@@ -1288,7 +1370,7 @@
     var span = (max - min) || 1, hist = new Int32Array(256), bin = new Uint8Array(N);
     for (i = 0; i < N; i++) { var b = ((f[i] - min) / span * 255) | 0; bin[i] = b; hist[b]++; }
     var cdf = new Float32Array(256), run = 0;
-    for (i = 0; i < 256; i++) { run += hist[i]; cdf[i] = run / N; }
+    for (i = 0; i < 256; i++) { cdf[i] = (run + hist[i] / 2) / N; run += hist[i]; }
     var t = new Float32Array(N);
     for (i = 0; i < N; i++) t[i] = REV_TMIN + (1 - REV_TMIN) * cdf[bin[i]];
     return t;
@@ -1296,8 +1378,11 @@
 
   function revField(grid) {
     var w = grid.w, h = grid.h, N = w * h, R = state.rev, i, x, y, nx, ny;
+    // В ключ входят и параметры карты яркости: иначе «По тону» после смены снимка
+    // или контраста продолжал бы раздавать поле от прошлой картинки.
+    var im = state.image;
     var key = [state.seed, w, h, R.variant, R.dir, R.ang, R.tilt, R.jag, R.grain,
-      R.drift, grid.gray ? 1 : 0].join('|');
+      R.drift, grid.gray ? 1 : 0, im.ver, im.contrast, im.bright, im.invert, im.style].join('|');
     if (revCache && revCache.key === key) return revCache;
 
     var t = new Float32Array(N), dxF = null, dyF = null;
@@ -1701,7 +1786,9 @@
     return m === 'white' ? '#FFFFFF' : m === 'black' ? '#000000' : state.bg.color;
   }
   function bgOpaque() {
-    return !!bgColor() || !!bgImage() || !!(edgeOn() && state.edge.photo);
+    // Согласовано с framePhoto(): когда включён переход, снимок контура не рисуется,
+    // поэтому непрозрачным фоном он больше не считается.
+    return !!bgColor() || !!bgImage() || !!(edgeOn() && state.edge.photo && !revOn());
   }
 
   // Плоская геометрия без <defs>/<symbol>/<use>: так SVG корректно читают
@@ -1735,7 +1822,10 @@
           }
           var band = gOn ? gradBand(GL, x + 0.5, y + 0.5) : 0;
           if (code && idx in code) {        // ячейка отдана под символ — фигуру не рисуем
-            bucket(texts, band, glyphMarkup(code[idx], x, y, glyphCell));
+            // Масштаб появления обязан попасть и в знаки: glyphMarkup центрирует
+            // по переданному размеру ячейки, поэтому домножаем именно его —
+            // это ровно то же, что gk = k2 * sc в canvas-ветке.
+            bucket(texts, band, glyphMarkup(code[idx], x, y, glyphCell * sc));
             continue;
           }
           var tx = (x + off + padX) / k - box.x;
@@ -1814,7 +1904,7 @@
   function layoutStage() {
     if (!lastAspect) return;
     var box = stageWrap.getBoundingClientRect();
-    var pad = 96;
+    var pad = 48;
     var availW = box.width - pad, availH = box.height - pad;
     var k = Math.min(availW / lastAspect.w, availH / lastAspect.h);
     stage.style.width = Math.max(40, Math.floor(lastAspect.w * k)) + 'px';
@@ -1997,18 +2087,23 @@
 
   // Произвольный загруженный SVG в Path2D не разобрать, поэтому он один раз
   // растрируется и тонируется, а дальше кладётся в ячейки как картинка.
-  function customSprite() {
+  // Свой элемент на canvas — растр, заливкой его не покрасишь, поэтому спрайт
+  // перекрашивается заранее. При включённом градиенте держим по спрайту на полосу:
+  // так растровый элемент попадает в тот же градиент, что и встроенные фигуры.
+  function customSprite(col) {
     var c = state.custom;
     if (!c || !c.img) return null;
-    if (c.tintCv && c.tint === state.fg) return c.tintCv;
+    var tint = col || state.fg;
+    if (!c.tints) c.tints = {};
+    if (c.tints[tint]) return c.tints[tint];
     var R = 512, cv = document.createElement('canvas');
     cv.width = R; cv.height = R;
     var x = cv.getContext('2d');
     x.drawImage(c.img, 0, 0, R, R);
     x.globalCompositeOperation = 'source-in';
-    x.fillStyle = state.fg;
+    x.fillStyle = tint;
     x.fillRect(0, 0, R, R);
-    c.tintCv = cv; c.tint = state.fg;
+    c.tints[tint] = cv;
     return cv;
   }
 
@@ -2068,7 +2163,9 @@
     var code = codeMap(cells, w, A);
     var glyphCell = state.code.size / 100;
 
-    var sprite = state.shape === 'custom' ? customSprite() : null;
+    var isSprite = state.shape === 'custom' && state.custom && state.custom.img;
+    var sprite = isSprite ? customSprite() : null;
+    var GLc = gradOn() ? gradLine(w, h, state.grad.ang) : null;
     var base = sprite ? null : shapeP2D();
     // Поворот и общий масштаб на кадре постоянны, меняется только сдвиг ячейки,
     // поэтому матрицу собираем из готовых коэффициентов, а не цепочкой вызовов.
@@ -2118,9 +2215,11 @@
           agg.addPath(base, new DOMMatrix([ma, mb, mc, md, me, mf]));
           hasShape = true;
         } else if (sprite) {
+          // у растрового элемента цвет вшит в спрайт, поэтому полосу выбираем здесь
+          var spr = GLc ? customSprite(bandColor(gradBand(GLc, x + 0.5, y + 0.5))) : sprite;
           ctx.save();
           ctx.transform(ma, mb, mc, md, me, mf);
-          ctx.drawImage(sprite, G.vbX, G.vbY, G.vbW, G.vbH);
+          ctx.drawImage(spr, G.vbX, G.vbY, G.vbW, G.vbH);
           ctx.restore();
         }
       }
@@ -2165,18 +2264,30 @@
     return !!grid;
   }
 
-  function tick(now) {
-    rafId = requestAnimationFrame(tick);
-    var dur = state.anim.dur * 1000;
-    curPhase = (((now - phaseT0) % dur) + dur) % dur / dur;
-    paintFrame(animCtx, animCv.width, animCv.height, curPhase);
+  // Реальная длина ролика: кусок цикла между метками, поделённый на скорость.
+  function clipSpan() { return Math.max(0.001, state.clip.out - state.clip.in); }
+  function clipSecs() { return state.anim.dur * clipSpan() / state.clip.speed; }
+
+  function paintTo(ph) {
+    if (!animCv) return;
+    paintFrame(animCtx, animCv.width, animCv.height, ph);
     prevCtx.clearRect(0, 0, prevCv.width, prevCv.height);
     prevCtx.drawImage(animCv, 0, 0, prevCv.width, prevCv.height);
+  }
+
+  function tick(now) {
+    rafId = requestAnimationFrame(tick);
+    var ms = clipSecs() * 1000;
+    var local = (((now - phaseT0) % ms) + ms) % ms / ms;    // 0..1 внутри клипа
+    curPhase = state.clip.in + local * clipSpan();
+    paintTo(curPhase);
+    syncHead();
   }
 
   function stopAnim() {
     if (rafId) cancelAnimationFrame(rafId);
     rafId = 0;
+    if (window.__tpSync) window.__tpSync();
   }
 
   function startAnim() {
@@ -2201,9 +2312,11 @@
     layoutStage();
 
     // фазу сохраняем: иначе каждое движение ползунка дёргало бы ролик в начало
-    phaseT0 = performance.now() - (rafId ? curPhase : 0) * state.anim.dur * 1000;
+    var loc = rafId ? (curPhase - state.clip.in) / clipSpan() : 0;
+    phaseT0 = performance.now() - Math.max(0, Math.min(1, loc)) * clipSecs() * 1000;
     stopAnim();
     rafId = requestAnimationFrame(tick);
+    if (window.__tpSync) window.__tpSync();
   }
 
   function showEmpty() {
@@ -2728,9 +2841,12 @@
   fmtSel.addEventListener('change', function () { state.exp.fmt = fmtSel.value; syncHint(); });
   syncHint();
 
+  var tpExport = document.getElementById('tp-export');
   function busy(on, label) {
-    exportBtn.disabled = on || !state.anim.on;
+    exportBtn.disabled = on;
     exportBtn.textContent = on ? label : 'Экспорт видео';
+    tpExport.disabled = on;
+    tpExport.textContent = on ? label : 'Скачать видео';
   }
 
   // Форматы без альфы заливают прозрачный фон чёрным — а элементы тоже чёрные.
@@ -2755,7 +2871,8 @@
     var cv = document.createElement('canvas');
     cv.width = d.w; cv.height = d.h;
     var ctx = cv.getContext('2d');
-    var fps = state.anim.fps, durMs = state.anim.dur * 1000;
+    var fps = state.anim.fps, durMs = clipSecs() * 1000;
+    var pIn = state.clip.in, pSpan = clipSpan();
 
     // MediaRecorder ставит кадрам метки по настоящим часам, а не по заданному
     // fps. Поэтому пишем строго в реальном времени: captureStream(fps) сам
@@ -2775,7 +2892,7 @@
 
     var wasPlaying = !!rafId;
     stopAnim();                       // превью на экране отнимает то же время
-    paintFrame(ctx, d.w, d.h, 0);
+    paintFrame(ctx, d.w, d.h, pIn);
     rec.start();
     busy(true, 'Запись 0%');
 
@@ -2787,16 +2904,162 @@
       if (el >= durMs) {
         // Длительность ролика = метка последнего снятого кадра, а поток снимает
         // холст только когда тот изменился. Без явного финального кадра хвост
-        // анимации просто отрезается.
-        paintFrame(ctx, d.w, d.h, 0.9999);
+        // анимации просто отрезается. Чуть не доводим до самой метки «конец»:
+        // при бесшовном цикле кадр ровно на ней совпадает с первым.
+        paintFrame(ctx, d.w, d.h, pIn + pSpan * 0.9999);
         setTimeout(function () { rec.stop(); }, frameMs + 60);
         return;
       }
-      paintFrame(ctx, d.w, d.h, el / durMs);
+      paintFrame(ctx, d.w, d.h, pIn + pSpan * (el / durMs));
       busy(true, 'Запись ' + Math.round(el / durMs * 100) + '%');
       setTimeout(step, Math.max(0, frameMs - (performance.now() - t0 - el)));
     })();
   }
+
+  /* ---------- транспорт ----------
+     Панель под кадром — это и есть монтаж ролика: ползунок фазы с метками
+     «начало/конец», длина, скорость, fps и кнопка записи. Прежние контролы в
+     боковой панели остались, транспорт просто дублирует их там, где они нужны.
+
+     Скраб рисует кадр напрямую через paintTo(): так перемотка показывает ровно
+     тот кадр, который попадёт в файл, а не приблизительный.                   */
+  var tpTrack = document.getElementById('tp-track');
+  var tpHead = document.getElementById('tp-head');
+  var tpInEl = document.getElementById('tp-in');
+  var tpGripA = document.getElementById('tp-grip-a');
+  var tpGripB = document.getElementById('tp-grip-b');
+  var tpTime = document.getElementById('tp-time');
+  var tpPlay = document.getElementById('tp-play');
+  var tpIcon = document.getElementById('tp-icon');
+  var tpNote = document.getElementById('tp-note');
+  var tpFmt = document.getElementById('tp-fmt');
+
+  var ICON_PLAY = 'M1 1l10 5.5L1 12z';
+  var ICON_PAUSE = 'M1.5 1h3v11h-3zM7.5 1h3v11h-3z';
+
+  function syncHead() {
+    var box = tpTrack.getBoundingClientRect(), w = box.width || 1;
+    var cl = state.clip;
+    tpInEl.style.left = (cl.in * 100) + '%';
+    tpInEl.style.width = ((cl.out - cl.in) * 100) + '%';
+    tpGripA.style.left = 'calc(' + (cl.in * 100) + '% - 6px)';
+    tpGripB.style.left = 'calc(' + (cl.out * 100) + '% - 6px)';
+    tpHead.style.left = (Math.max(0, Math.min(1, curPhase)) * 100) + '%';
+    var at = (curPhase - cl.in) / clipSpan() * clipSecs();
+    tpTime.textContent = Math.max(0, at).toFixed(1) + ' / ' + clipSecs().toFixed(1) + ' с';
+  }
+
+  function syncTransport() {
+    document.getElementById('tp-dur').value = state.anim.dur;
+    document.getElementById('tp-speed').value = state.clip.speed;
+    document.getElementById('tp-fps').value = state.anim.fps;
+    tpIcon.setAttribute('d', rafId ? ICON_PAUSE : ICON_PLAY);
+    var cl = state.clip;
+    var note = 'Запишется участок ' + Math.round(cl.in * 100) + '–' + Math.round(cl.out * 100) +
+      '% цикла, это ' + clipSecs().toFixed(1) + ' с при скорости ' + cl.speed + '×.';
+    if (state.anim.loop === 'seamless' && (cl.in > 0.001 || cl.out < 0.999)) {
+      note += ' Метки сдвинуты, поэтому стык цикла уже не сойдётся — для бесшовной петли верните их на края.';
+    }
+    tpNote.textContent = note;
+    syncHead();
+  }
+
+  // Транспорт работает по canvas-кадру, поэтому «играть» при необходимости
+  // включает анимацию: пользователю не нужно искать переключатель в панели.
+  function ensureAnim() {
+    if (state.anim.on) return;
+    state.anim.on = 1;
+    document.querySelectorAll('[data-anim]').forEach(function (b) {
+      b.classList.toggle('is-on', +b.dataset.anim === 1);
+    });
+    document.getElementById('anim-body').classList.remove('hidden');
+    render();
+  }
+
+  tpPlay.addEventListener('click', function () {
+    if (rafId) { stopAnim(); }
+    else { ensureAnim(); startAnim(); }
+    syncTransport();
+  });
+
+  function trackPos(e) {
+    var box = tpTrack.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (e.clientX - box.left) / (box.width || 1)));
+  }
+
+  var tpDrag = null;      // 'head' | 'a' | 'b'
+  function tpMove(e) {
+    if (!tpDrag) return;
+    var v = trackPos(e), cl = state.clip;
+    if (tpDrag === 'a') cl.in = Math.min(v, cl.out - 0.02);
+    else if (tpDrag === 'b') cl.out = Math.max(v, cl.in + 0.02);
+    else {
+      ensureAnim();
+      curPhase = v;
+      paintTo(curPhase);
+    }
+    if (tpDrag !== 'head') {
+      // метки двигают длину ролика — перезапускаем отсчёт от текущего места
+      curPhase = Math.max(cl.in, Math.min(cl.out, curPhase));
+      if (rafId) startAnim(); else if (state.anim.on) paintTo(curPhase);
+    }
+    syncTransport();
+  }
+  function tpUp(e) {
+    if (!tpDrag) return;
+    try { tpTrack.releasePointerCapture(e.pointerId); } catch (err) {}
+    tpDrag = null;
+  }
+  tpTrack.addEventListener('pointerdown', function (e) {
+    tpDrag = e.target === tpGripA ? 'a' : e.target === tpGripB ? 'b' : 'head';
+    if (tpDrag === 'head') stopAnim();          // перемотка ставит на паузу
+    try { tpTrack.setPointerCapture(e.pointerId); } catch (err) {}
+    tpMove(e);
+    syncTransport();
+  });
+  tpTrack.addEventListener('pointermove', tpMove);
+  tpTrack.addEventListener('pointerup', tpUp);
+  tpTrack.addEventListener('pointercancel', tpUp);
+
+  function tpNum(id, apply) {
+    var el = document.getElementById(id);
+    el.addEventListener('input', function () {
+      var v = parseFloat(el.value);
+      if (isNaN(v)) return;
+      apply(v);
+      if (rafId) startAnim();
+      syncTransport();
+    });
+  }
+  tpNum('tp-dur', function (v) {
+    state.anim.dur = Math.max(0.5, Math.min(30, v));
+    var sl = document.getElementById('an-dur');
+    if (sl) { sl.value = state.anim.dur; var o = document.getElementById('an-dur-v'); if (o) o.textContent = state.anim.dur + ' с'; }
+  });
+  tpNum('tp-speed', function (v) { state.clip.speed = Math.max(0.1, Math.min(8, v)); });
+  tpNum('tp-fps', function (v) { state.anim.fps = Math.round(Math.max(5, Math.min(60, v))); });
+
+  // Формат дублируем из боковой панели, чтобы не искать его при экспорте.
+  Array.prototype.forEach.call(fmtSel.options, function (o) {
+    tpFmt.appendChild(new Option(o.textContent, o.value));
+  });
+  tpFmt.value = state.exp.fmt;
+  tpFmt.addEventListener('change', function () {
+    state.exp.fmt = fmtSel.value = tpFmt.value; syncHint(); syncTransport();
+  });
+  fmtSel.addEventListener('change', function () { tpFmt.value = state.exp.fmt; });
+
+  document.getElementById('tp-svg').addEventListener('click', function () {
+    document.getElementById('download').click();
+  });
+  tpExport.addEventListener('click', function () {
+    if (tpExport.disabled) return;
+    ensureAnim();
+    exportVideo();
+  });
+  window.addEventListener('resize', syncHead);
+  window.__tpSync = syncTransport;    // startAnim/stopAnim объявлены выше транспорта
+  syncTransport();
 
   exportBtn.addEventListener('click', function () {
     if (exportBtn.disabled) return;
