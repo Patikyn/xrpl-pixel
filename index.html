@@ -1,0 +1,2344 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XRPL — Пиксель</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    background: #E9E9E9;
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  body { display: flex; overflow: hidden; }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    flex: 0 0 393px; width: 393px; height: 100vh;
+    background: #F2F2F2;
+    border-right: 1px solid #DBDBDB;
+    overflow-y: auto; overflow-x: hidden;
+  }
+
+  .header {
+    position: sticky; top: 0; z-index: 2;
+    display: flex; align-items: center; gap: 10px;
+    height: 48px; padding: 0 14px;
+    background: #1F1F1F;
+  }
+  /* Логотип — тот самый круглый пиксель, залитый фирменным градиентом. */
+  .logo {
+    width: 24px; height: 24px; border-radius: 999px;
+    background: linear-gradient(103deg, #4CBA8B 3%, #6FB6AF 46%, #C0AEDB 92%);
+    flex: 0 0 auto;
+  }
+  .title { flex: 1; color: #FFF; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+
+  /* ---------- Tabs ---------- */
+  .tabs { display: flex; gap: 8px; padding: 12px; }
+  .tab {
+    flex: 1; height: 40px; border: 0; border-radius: 999px;
+    background: #FFF; color: #A6A6A6;
+    font: 600 14px/1 inherit; font-family: inherit;
+    cursor: pointer; transition: background .15s, color .15s;
+  }
+  .tab:hover:not(.is-active) { color: #6E6E6E; }
+  .tab.is-active { background: #1F1F1F; color: #FFF; }
+
+  /* ---------- Body ---------- */
+  .body { padding: 0 12px 12px; }
+  .card { background: #FFF; border-radius: 14px; padding: 14px; margin-bottom: 8px; }
+
+  .preview { position: relative; background: #FFF; border-radius: 14px; padding: 8px; margin-bottom: 8px; }
+  .preview-inner {
+    height: 180px; border-radius: 8px; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .preview-inner svg { display: block; width: 100%; height: 100%; }
+  .preview-empty {
+    color: #8A8A8A; font-size: 12px; text-align: center; line-height: 1.5;
+    background: rgba(255,255,255,.85); padding: 10px 16px; border-radius: 8px;
+  }
+  .reroll-fab {
+    position: absolute; top: 16px; right: 16px;
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 1px solid #E0E0E0; background: rgba(255,255,255,.92);
+    color: #1F1F1F; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,.08);
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .reroll-fab:hover { background: #1F1F1F; color: #FFF; border-color: #1F1F1F; }
+
+  /* шахматка = прозрачный фон */
+  .checker {
+    background-color: #FFF;
+    background-image:
+      linear-gradient(45deg, #E4E4E4 25%, transparent 25%, transparent 75%, #E4E4E4 75%),
+      linear-gradient(45deg, #E4E4E4 25%, transparent 25%, transparent 75%, #E4E4E4 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 8px 8px;
+  }
+
+  .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .row:last-child { margin-bottom: 0; }
+  .label { font-size: 12px; font-weight: 600; color: #6E6E6E; }
+  .label-caps { font-size: 11px; font-weight: 700; color: #A6A6A6; letter-spacing: .06em; text-transform: uppercase; }
+  .value { font-size: 12px; font-weight: 600; color: #1F1F1F; font-variant-numeric: tabular-nums; }
+
+  input[type="range"] { width: 100%; margin: 0 0 14px; accent-color: #1F1F1F; height: 18px; }
+
+  .seg { display: flex; gap: 6px; }
+  .seg button {
+    flex: 1; height: 32px; border: 0; border-radius: 999px;
+    background: #F2F2F2; color: #9A9A9A;
+    font: 600 12px inherit; font-family: inherit; cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .seg button:hover:not(.is-on) { color: #6E6E6E; }
+  .seg button.is-on { background: #1F1F1F; color: #FFF; }
+
+  .field {
+    width: 100%; height: 40px; border: 1px solid #E6E6E6; border-radius: 10px;
+    padding: 0 12px; font: 500 14px inherit; font-family: inherit; color: #1F1F1F;
+    background: #FFF; outline: none;
+  }
+  .field:focus { border-color: #1F1F1F; }
+  select.field { appearance: none; cursor: pointer; }
+
+  .size-row { display: flex; align-items: center; gap: 10px; }
+  .size-row .field { text-align: center; }
+  .size-x { color: #C4C4C4; font-size: 14px; font-weight: 600; }
+
+  .glyphs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 14px; }
+  .glyphs input {
+    width: 100%; height: 36px; padding: 0;
+    border: 1px solid #E6E6E6; border-radius: 8px; background: #FFF;
+    text-align: center; color: #1F1F1F; outline: none;
+    font: 600 15px "Courier New", monospace;
+  }
+  .glyphs input:focus { border-color: #1F1F1F; }
+  .glyphs input.is-filled { border-color: #1F1F1F; }
+
+  .swatch { display: flex; align-items: center; gap: 8px; }
+  .swatch input[type="color"] {
+    width: 32px; height: 32px; padding: 0; border: 1px solid #E6E6E6;
+    border-radius: 8px; background: none; cursor: pointer;
+  }
+  .swatch span { font-size: 12px; font-weight: 600; color: #6E6E6E; }
+
+  .file-btn {
+    width: 100%; height: 40px; border: 1px dashed #D2D2D2;
+    border-radius: 10px; background: #FAFAFA; color: #6E6E6E;
+    font: 600 13px inherit; font-family: inherit; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; white-space: nowrap; padding: 0 12px;
+    transition: border-color .15s, color .15s;
+  }
+  .file-btn:hover { border-color: #1F1F1F; color: #1F1F1F; }
+  .file-btn input { display: none; }
+  .file-btn.is-loaded { border-style: solid; border-color: #1F1F1F; color: #1F1F1F; background: #FFF; }
+
+  .btn {
+    height: 44px; width: 100%; border: 0; border-radius: 999px;
+    background: #1F1F1F; color: #FFF;
+    font: 600 14px inherit; font-family: inherit; cursor: pointer;
+    transition: background .15s;
+  }
+  .btn:hover { background: #000; }
+  .btn-ghost { background: #FFF; color: #1F1F1F; box-shadow: inset 0 0 0 1px #E0E0E0; }
+  .btn-ghost:hover { background: #F2F2F2; }
+  .btn[disabled] { opacity: .45; cursor: default; }
+  .btn[disabled]:hover { background: #1F1F1F; }
+  .btn-ghost[disabled]:hover { background: #FFF; }
+  .btn-row { display: flex; gap: 8px; }
+
+  /* множественный выбор — в отличие от .seg здесь активных может быть несколько */
+  .chips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 14px; }
+  .chips button {
+    height: 32px; border: 0; border-radius: 999px;
+    background: #F2F2F2; color: #9A9A9A;
+    font: 600 12px inherit; font-family: inherit; cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .chips button:hover:not(.is-on) { color: #6E6E6E; }
+  .chips button.is-on { background: #1F1F1F; color: #FFF; }
+
+  .preview-inner canvas { display: block; max-width: 100%; max-height: 100%; }
+
+  .hint { font-size: 11px; color: #A0A0A0; margin: 8px 2px 0; line-height: 1.45; }
+  .hidden { display: none !important; }
+
+  /* ---------- Stage ---------- */
+  .stage {
+    flex: 1; min-width: 0; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 48px;
+  }
+  .stage-card {
+    position: relative;
+    border-radius: 12px; overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0,0,0,.12);
+  }
+  .stage-card svg,
+  .stage-card canvas { display: block; width: 100%; height: 100%; }
+  /* Слой маски поверх превью: видим и ловит мышь только когда выбрана зона. */
+  #mask-layer {
+    position: absolute; inset: 0; pointer-events: none;
+    opacity: 0; transition: opacity .15s;
+  }
+  /* Слой непрозрачный: полупрозрачность зон задаётся при отрисовке, иначе кружок
+     кисти тоже блёк бы вдвое. Системный курсор прячем — два прицела мешают. */
+  .stage-card.mask-draw #mask-layer { opacity: 1; pointer-events: auto; cursor: none; }
+  .stage-empty { color: #A0A0A0; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <header class="header">
+    <div class="logo" aria-hidden="true"></div>
+    <div class="title">XRPL — Пиксель</div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab is-active" data-tab="texture" type="button">Текстура</button>
+    <button class="tab" data-tab="image" type="button">Изображение</button>
+    <button class="tab" data-tab="text" type="button">Текст</button>
+  </nav>
+
+  <div class="body">
+
+    <div class="preview">
+      <div class="preview-inner checker" id="preview"></div>
+      <button class="reroll-fab" id="reroll" type="button" title="Сгенерировать заново">
+        <svg width="15" height="15" viewBox="0 0 17 17" fill="none">
+          <path d="M14.5 8.5a6 6 0 1 1-1.9-4.4M14.7 2v3.4h-3.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- ===== Текстура ===== -->
+    <section class="panel" data-panel="texture">
+      <div class="card">
+        <div class="row"><span class="label-caps">Размер</span></div>
+        <div class="size-row">
+          <input class="field" id="tx-w" type="number" min="16" max="4000" value="1080">
+          <span class="size-x">&times;</span>
+          <input class="field" id="tx-h" type="number" min="16" max="4000" value="1350">
+        </div>
+      </div>
+      <div class="card">
+        <div class="row"><span class="label-caps">Детализация</span><span class="value" id="tx-detail-v">50</span></div>
+        <input type="range" id="tx-detail" min="2" max="200" value="50">
+        <div class="row"><span class="label-caps">Заполнение</span><span class="value" id="tx-density-v">62%</span></div>
+        <input type="range" id="tx-density" min="0" max="100" value="62">
+      </div>
+    </section>
+
+    <!-- ===== Изображение ===== -->
+    <section class="panel hidden" data-panel="image">
+      <div class="card">
+        <label class="file-btn" id="im-drop">Загрузить картинку<input type="file" id="im-file" accept="image/*"></label>
+      </div>
+      <div class="card">
+        <div class="row"><span class="label-caps">Стиль дизеринга</span></div>
+        <div class="seg" id="im-style">
+          <button class="is-on" data-v="soft" type="button">Мягкий</button>
+          <button data-v="retro" type="button">Ретро</button>
+          <button data-v="sharp" type="button">Резкий</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row"><span class="label-caps">Детализация</span><span class="value" id="im-detail-v">80</span></div>
+        <input type="range" id="im-detail" min="2" max="200" value="80">
+        <div class="row"><span class="label-caps">Контраст</span><span class="value" id="im-contrast-v">0</span></div>
+        <input type="range" id="im-contrast" min="-100" max="100" value="0">
+        <div class="row"><span class="label-caps">Яркость</span><span class="value" id="im-bright-v">0</span></div>
+        <input type="range" id="im-bright" min="-100" max="100" value="0">
+        <div class="row">
+          <span class="label">Инверсия</span>
+          <div class="seg" style="width:150px">
+            <button class="is-on" data-inv="0" data-for="im" type="button">Нет</button>
+            <button data-inv="1" data-for="im" type="button">Да</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <span class="label">Контур по снимку</span>
+          <div class="seg" style="width:150px" id="ed-on">
+            <button class="is-on" data-v="0" type="button">Нет</button>
+            <button data-v="1" type="button">Да</button>
+          </div>
+        </div>
+        <div id="ed-body" class="hidden" style="margin-top:14px">
+          <div class="row"><span class="label-caps">Линий</span><span class="value" id="ed-levels-v">3</span></div>
+          <input type="range" id="ed-levels" min="1" max="8" value="3">
+          <div class="row"><span class="label-caps">Доля линий</span><span class="value" id="ed-share-v">65%</span></div>
+          <input type="range" id="ed-share" min="0" max="100" value="65">
+          <div class="row"><span class="label-caps">Толщина</span><span class="value" id="ed-width-v">4</span></div>
+          <input type="range" id="ed-width" min="1" max="40" value="4">
+          <div class="row"><span class="label-caps">Шаг точек</span><span class="value" id="ed-step-v">18</span></div>
+          <input type="range" id="ed-step" min="4" max="80" value="18">
+          <div class="row"><span class="label-caps">Длина штриха</span><span class="value" id="ed-dash-v">25%</span></div>
+          <input type="range" id="ed-dash" min="0" max="100" value="25">
+          <div class="swatch" style="margin-top:12px"><input type="color" id="c-ed" value="#FFFFFF"><span>Цвет контура</span></div>
+          <div class="row" style="margin-top:12px">
+            <span class="label">Снимок под контуром</span>
+            <div class="seg" style="width:150px" id="ed-photo">
+              <button data-v="0" type="button">Нет</button>
+              <button class="is-on" data-v="1" type="button">Да</button>
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <span class="label">Патерн</span>
+            <div class="seg" style="width:150px" id="ed-pattern">
+              <button data-v="0" type="button">Нет</button>
+              <button class="is-on" data-v="1" type="button">Да</button>
+            </div>
+          </div>
+          <p class="hint">Линии идут по границам тона — там, где снимок меняет яркость. «Доля линий» оставляет случайную часть, чтобы эффект ложился не на весь кадр. Чтобы пунктир побежал, включите «Анимация» и режим «Бег пунктира».</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Текст ===== -->
+    <section class="panel hidden" data-panel="text">
+      <div class="card">
+        <input class="field" id="tt-value" type="text" value="ARTYDEVS" placeholder="Введите текст" style="margin-bottom:8px">
+        <select class="field" id="tt-font">
+          <option value="Arial Black">Arial Black</option>
+          <option value="Helvetica">Helvetica</option>
+          <option value="Georgia">Georgia</option>
+          <option value="Times New Roman">Times New Roman</option>
+          <option value="Courier New">Courier New</option>
+          <option value="Impact">Impact</option>
+        </select>
+      </div>
+      <div class="card">
+        <div class="row"><span class="label-caps">Детализация</span><span class="value" id="tt-detail-v">48</span></div>
+        <input type="range" id="tt-detail" min="2" max="200" value="48">
+        <div class="row">
+          <span class="label">Инверсия</span>
+          <div class="seg" style="width:150px">
+            <button class="is-on" data-inv="0" data-for="tt" type="button">Нет</button>
+            <button data-inv="1" data-for="tt" type="button">Да</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Элемент ===== -->
+    <div class="card">
+      <div class="row"><span class="label-caps">Элемент</span></div>
+      <div class="seg" id="shape" style="margin-bottom:14px">
+        <button class="is-on" data-v="circle" type="button">Круг</button>
+        <button data-v="diamond" type="button">Ромб</button>
+        <button data-v="custom" type="button">Свой SVG</button>
+      </div>
+      <label class="file-btn" id="svg-drop" style="margin-bottom:14px">Загрузить SVG-элемент<input type="file" id="svg-file" accept=".svg,image/svg+xml"></label>
+      <div class="row"><span class="label-caps">Размер элемента</span><span class="value" id="el-scale-v">92%</span></div>
+      <input type="range" id="el-scale" min="10" max="300" value="92">
+      <div class="row"><span class="label-caps">Поворот</span><span class="value" id="el-rot-v">0°</span></div>
+      <input type="range" id="el-rot" min="0" max="90" value="0">
+      <div class="swatch"><input type="color" id="c-fg" value="#000000"><span>Цвет элемента</span></div>
+    </div>
+
+    <!-- ===== Код ===== -->
+    <div class="card">
+      <div class="row">
+        <span class="label">Внедрить код</span>
+        <div class="seg" style="width:150px">
+          <button data-code="0" type="button">Нет</button>
+          <button class="is-on" data-code="1" type="button">Да</button>
+        </div>
+      </div>
+      <div id="code-body" style="margin-top:14px">
+        <div class="row"><span class="label-caps">Символы</span><span class="value" id="code-count">0 / 10</span></div>
+        <div class="glyphs" id="glyphs"></div>
+
+        <div class="row"><span class="label-caps">Шрифт</span><span class="value" id="font-state"></span></div>
+        <input class="field" id="code-font" type="text" list="font-list"
+               value="Arial Black" placeholder="Название шрифта" style="margin-bottom:8px">
+        <datalist id="font-list"></datalist>
+        <button class="file-btn" id="load-fonts" type="button" style="margin-bottom:14px">Показать мои шрифты</button>
+
+        <div class="row"><span class="label-caps">Размер символов</span><span class="value" id="code-size-v">66%</span></div>
+        <input type="range" id="code-size" min="10" max="300" value="66">
+
+        <div class="row"><span class="label-caps">Доля кода</span><span class="value" id="code-share-v">50%</span></div>
+        <input type="range" id="code-share" min="0" max="100" value="50">
+
+        <div class="row">
+          <span class="label">Кучность</span>
+          <div class="seg" style="width:150px">
+            <button data-clust="0" type="button">Нет</button>
+            <button class="is-on" data-clust="1" type="button">Да</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:14px"><span class="label-caps">Рисовать зону</span></div>
+        <div class="seg" style="width:100%" id="mask-pick">
+          <button class="is-on" data-v="off" type="button">Скрыть</button>
+          <button data-v="code" type="button">Без кода</button>
+          <button data-v="all" type="button">Без патерна</button>
+        </div>
+        <div id="mask-body" class="hidden" style="margin-top:12px">
+          <div class="seg" style="width:100%;margin-bottom:12px" id="mask-tool">
+            <button class="is-on" data-v="paint" type="button">Закрасить</button>
+            <button data-v="erase" type="button">Стереть</button>
+          </div>
+          <div class="row"><span class="label-caps">Кисть</span><span class="value" id="mask-size-v">18%</span></div>
+          <input type="range" id="mask-size" min="2" max="80" value="18">
+          <button class="file-btn" id="mask-clear" type="button">Очистить эту зону</button>
+          <p class="hint" id="mask-hint"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Анимация ===== -->
+    <div class="card">
+      <div class="row">
+        <span class="label">Анимация</span>
+        <div class="seg" style="width:150px">
+          <button class="is-on" data-anim="0" type="button">Нет</button>
+          <button data-anim="1" type="button">Да</button>
+        </div>
+      </div>
+      <div id="anim-body" class="hidden" style="margin-top:14px">
+        <div class="row"><span class="label-caps">Что двигается</span></div>
+        <div class="chips" id="anim-modes">
+          <button class="is-on" data-m="wave" type="button">Волна</button>
+          <button data-m="scramble" type="button">Перебор кода</button>
+          <button data-m="codedrift" type="button">Дрейф кода</button>
+          <button data-m="dashrun" type="button">Бег пунктира</button>
+        </div>
+
+        <div class="row"><span class="label-caps">Скорость</span><span class="value" id="an-speed-v">94</span></div>
+        <input type="range" id="an-speed" min="1" max="150" value="94">
+
+        <div class="row"><span class="label-caps">Скорость символов</span><span class="value" id="an-scr-v">82</span></div>
+        <input type="range" id="an-scr" min="1" max="150" value="82">
+
+        <div class="row"><span class="label-caps">Амплитуда</span><span class="value" id="an-amp-v">100%</span></div>
+        <input type="range" id="an-amp" min="0" max="200" value="100">
+
+        <div class="row"><span class="label-caps">Длительность</span><span class="value" id="an-dur-v">4 с</span></div>
+        <input type="range" id="an-dur" min="1" max="20" value="4">
+
+        <div class="row" style="margin-bottom:14px">
+          <span class="label">Кадров/с</span>
+          <div class="seg" style="width:170px" id="an-fps">
+            <button data-v="24" type="button">24</button>
+            <button class="is-on" data-v="30" type="button">30</button>
+            <button data-v="60" type="button">60</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <span class="label">Луп</span>
+          <div class="seg" style="width:190px" id="an-loop">
+            <button class="is-on" data-v="seamless" type="button">Бесшовный</button>
+            <button data-v="linear" type="button">Линейный</button>
+          </div>
+        </div>
+        <p class="hint">Бесшовный: конец ролика точно совпадает с началом — можно зациклить. Линейный: движение идёт ровно в одну сторону, но стык будет заметен.</p>
+      </div>
+    </div>
+
+    <!-- ===== Фон и экспорт ===== -->
+    <div class="card">
+      <div class="row"><span class="label-caps">Фон</span></div>
+      <div class="chips" id="bg-modes">
+        <button class="is-on" data-bg="none" type="button">Прозрачный</button>
+        <button data-bg="white" type="button">Белый</button>
+        <button data-bg="black" type="button">Чёрный</button>
+        <button data-bg="custom" type="button">Свой цвет</button>
+        <button data-bg="image" type="button">Своя картинка</button>
+      </div>
+      <div class="swatch">
+        <input type="color" id="c-bg" value="#00B140"><span>Цвет фона / хромакей</span>
+      </div>
+      <label class="file-btn" id="bg-drop" style="margin-top:10px">Загрузить фон<input type="file" id="bg-file" accept="image/*"></label>
+      <div class="row" style="margin:10px 0 14px">
+        <span class="label">Вписать</span>
+        <div class="seg" style="width:190px" id="bg-fit">
+          <button class="is-on" data-v="cover" type="button">Заполнить</button>
+          <button data-v="contain" type="button">Целиком</button>
+        </div>
+      </div>
+
+      <div class="row"><span class="label-caps">Формат видео</span></div>
+      <select class="field" id="ex-fmt">
+        <option value="webm-alpha">WebM VP8 с альфа-каналом</option>
+        <option value="webm-vp9">WebM VP9 — лучшее качество</option>
+        <option value="webm-vp8">WebM VP8 — совместимость</option>
+        <option value="mp4">MP4 H.264 — для соцсетей</option>
+      </select>
+      <p class="hint" id="ex-hint"></p>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn" id="download" type="button">Скачать SVG</button>
+      <button class="btn btn-ghost" id="export-video" type="button" disabled>Экспорт видео</button>
+    </div>
+    <p class="hint">Каждый «пиксель» — выбранный элемент, один цвет, легко перекрашивается.</p>
+
+  </div>
+</aside>
+
+<main class="stage">
+  <div class="stage-card checker" id="stage"><canvas id="mask-layer"></canvas></div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var DIAMOND = 'M13.3748 1.83907C15.8273 -0.613422 19.8036 -0.613424 22.2561 1.83907L33.7925 13.3755C36.2436 15.8266 36.2436 19.8006 33.7925 22.2517L22.2535 33.7907C19.8024 36.2418 15.8284 36.2418 13.3773 33.7907L1.83834 22.2517C-0.612744 19.8006 -0.612746 15.8266 1.83834 13.3755L13.3748 1.83907Z';
+
+  var SHAPES = {
+    circle:  { vb: '0 0 36 36', content: '<circle cx="18" cy="18" r="18"/>' },
+    diamond: { vb: '0 0 36 36', content: '<path d="' + DIAMOND + '"/>' }
+  };
+
+  var state = {
+    tab: 'texture',
+    shape: 'circle',
+    custom: null,
+    elScale: 92,
+    elRot: 0,
+    fg: '#000000',
+    seed: 1337,
+    size: { w: 1080, h: 1350 },
+    texture: { detail: 50, density: 62 },
+    image: { detail: 80, style: 'soft', contrast: 0, bright: 0, invert: 0, img: null, url: '', ver: 0 },
+    edge: {
+      on: 0, levels: 3, share: 65, width: 4, step: 18, dash: 25,
+      color: '#FFFFFF', photo: 1, pattern: 1
+    },
+    text: { value: 'ARTYDEVS', font: 'Arial Black', detail: 48, invert: 0 },
+    code: {
+      on: 1, glyphs: ['1', '0', '1', '#', '@', '!'], share: 50,
+      font: 'Arial Black', size: 66, clustered: 1
+    },
+    anim: {
+      on: 0,
+      modes: { wave: 1, scramble: 0, codedrift: 0, dashrun: 0 },
+      speed: 94, scrSpeed: 82, amp: 100, dur: 4, fps: 30, loop: 'seamless'
+    },
+    mask: { layer: 'off', tool: 'paint', size: 18 },
+    bg: { mode: 'none', color: '#00B140', img: null, url: '', fit: 'cover' },
+    exp: { fmt: 'webm-alpha' }
+  };
+
+  var preview = document.getElementById('preview');
+  var stage = document.getElementById('stage');
+  var stageWrap = document.querySelector('.stage');
+  var lastSVG = '';
+  var lastAspect = null;
+
+  /* ---------- noise ---------- */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  // Поле трёхмерное: третья ось — время, по ней рисунок «перестраивается на
+  // месте». Слой z=0 забирает первые size*size чисел в том же порядке, что и
+  // прежняя плоская версия, поэтому статичная картинка осталась прежней.
+  var NZ = 4;                 // период по времени: короткий даёт медленное кипение
+  function valueNoise(seed, size) {
+    var rnd = mulberry32(seed), plane = size * size;
+    var g = new Float32Array(plane * NZ);
+    for (var i = 0; i < g.length; i++) g[i] = rnd();
+    function wrap(a, n) { return ((a % n) + n) % n; }
+    return function (x, y, z) {
+      z = z || 0;
+      var xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+      var xf = x - xi, yf = y - yi, zf = z - zi;
+      var u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+      var x0 = wrap(xi, size), x1 = wrap(xi + 1, size);
+      var y0 = wrap(yi, size) * size, y1 = wrap(yi + 1, size) * size;
+      function face(zb) {
+        var a = g[zb + y0 + x0], b = g[zb + y0 + x1];
+        var c = g[zb + y1 + x0], d = g[zb + y1 + x1];
+        return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+      }
+      var f0 = face(wrap(zi, NZ) * plane);
+      if (!zf) return f0;
+      var t = zf * zf * (3 - 2 * zf);
+      return f0 * (1 - t) + face(wrap(zi + 1, NZ) * plane) * t;
+    };
+  }
+
+  // Поле пересобирается на каждом кадре — при 60 fps это главный тормоз.
+  var noiseCache = {};
+  function getNoise(seed) {
+    var k = seed | 0;
+    return noiseCache[k] || (noiseCache[k] = valueNoise(k, 64));
+  }
+
+  /* ---------- фаза анимации ----------
+     Фаза p идёт 0..1 за один цикл. Чтобы ролик зацикливался без стыка, всё
+     колеблющееся считаем через sin(2*pi*p*k), а всё «едущее» — по величинам с
+     целым периодом (орбита, ось времени шума). Скорость k целая, иначе при
+     p=1 значение не вернётся в исходное.
+
+     Ползунок идёт 1..150, но целых периодов в ролик влезает мало, поэтому
+     шкала двухступенчатая. До отметки PIVOT держим k=1 и укорачиваем сам ход
+     (множитель m): за тот же ролик проходим меньший путь — это и читается как
+     «медленнее». Выше PIVOT ход полный, а прибавляются целые периоды. На самой
+     отметке 75 получаем прежний минимум, на 150 — прежний максимум.          */
+  var SPD_PIVOT = 75;
+  function spd(v, maxK) {
+    if (v <= SPD_PIVOT) return { k: 1, m: v / SPD_PIVOT };
+    return { k: 1 + Math.round((v - SPD_PIVOT) * (maxK - 1) / SPD_PIVOT), m: 1 };
+  }
+  // Ход «туда и обратно» по величине, у которой обязан быть целый период:
+  // к концу цикла возвращает ровно 0 при любом дробном m.
+  function there(m, span, ang) { return m * span * (1 - Math.cos(ang)) / 2; }
+
+  function animAt(ph) {
+    var A = {
+      ph: ph, k: 1, wave: 0, wph: 0, dashPh: 0,
+      dens: state.texture.density, rot: state.elRot, scale: state.elScale,
+      cdx: 0, cdy: 0, cz: 0, scr: 0, scrRot: 1
+    };
+    if (!state.anim.on) return A;
+
+    var m = state.anim.modes, a = state.anim.amp / 100;
+    var sp = spd(state.anim.speed, 5), k = sp.k, mm = sp.m;
+    var seam = state.anim.loop === 'seamless';
+    A.k = k;
+    var ang = 2 * Math.PI * ph * k;
+
+    if (m.wave) { A.wave = a; A.wph = mm >= 1 ? ph * k : there(mm, 1, ang); }
+    // Пунктир «едет» на целое число периодов за цикл, поэтому на стыке узор
+    // совпадает сам с собой. Ниже PIVOT ход укорочен — точки качаются на месте.
+    if (m.dashrun) A.dashPh = mm >= 1 ? ph * k : there(mm, 1, ang);
+    if (m.codedrift) {
+      // Поле кучности сэмплится уже в единицах шума — смещение тоже в них.
+      if (seam) { A.cdx = 1.6 * a * mm * Math.cos(ang); A.cdy = 1.6 * a * mm * Math.sin(ang); }
+      else { A.cdx = ph * k * 4 * a * mm; }
+      A.cz = mm >= 1 ? ph * k * NZ : there(mm, NZ, ang);
+    }
+    // Перебор знаков живёт на своей скорости: привязка к общей давала мельтешение,
+    // а замедлять из-за неё весь остальной кадр — не вариант. Ниже PIVOT целых
+    // оборотов «мешка» меньше одного не бывает, поэтому там гасим долю ячеек:
+    // мельтешит не так плотно.
+    if (m.scramble) {
+      var sc = spd(state.anim.scrSpeed, 12);
+      A.scr = Math.min(1, a * 0.6) * sc.m;
+      A.scrRot = sc.k;
+    }
+    return A;
+  }
+
+  // Нормировка считается один раз на набор «сид + размер сетки»: если брать
+  // min/max каждого кадра, плотность дёргается и вся картинка мерцает.
+  var normCache = {};
+  function normFor(key, vals) {
+    if (normCache[key]) return normCache[key];
+    var min = 1e9, max = -1e9;
+    for (var i = 0; i < vals.length; i++) {
+      if (vals[i] < min) min = vals[i];
+      if (vals[i] > max) max = vals[i];
+    }
+    return (normCache[key] = { min: min, span: (max - min) || 1 });
+  }
+
+  /* ---------- grids ---------- */
+  function textureGrid(A) {
+    var cols = state.texture.detail;
+    var rows = Math.max(2, Math.round(cols * state.size.h / state.size.w));
+    var noise = getNoise(state.seed);
+    var vals = new Float32Array(cols * rows), base = 6 / cols;
+    for (var y = 0; y < rows; y++) {
+      for (var x = 0; x < cols; x++) {
+        var amp = 1, freq = base, sum = 0, norm = 0;
+        for (var o = 0; o < 4; o++) {
+          sum += noise(x * freq, y * freq, 0) * amp;
+          norm += amp; amp *= 0.5; freq *= 2;
+        }
+        vals[y * cols + x] = sum / norm;
+      }
+    }
+    var nm = normFor(state.seed + '|' + cols + 'x' + rows, vals);
+    var cells = new Uint8Array(cols * rows), t = 1 - A.dens / 100;
+    for (var yy = 0; yy < rows; yy++) {
+      for (var xx = 0; xx < cols; xx++) {
+        var i = yy * cols + xx;
+        var v = (vals[i] - nm.min) / nm.span;
+        if (A.wave) {
+          // Диагональная полоса уплотнения, две волны на кадр; frac по
+          // аргументу косинуса замыкает её ровно на границе цикла.
+          var d = (xx / cols + yy / rows) / 2;
+          v += 0.14 * A.wave * Math.cos(2 * Math.PI * (d * 2 - A.wph));
+        }
+        cells[i] = v > t ? 1 : 0;
+      }
+    }
+    return { w: cols, h: rows, cells: cells };
+  }
+
+  function sampleToGray(drawFn, cols, rows) {
+    var c = document.createElement('canvas');
+    c.width = cols; c.height = rows;
+    var ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    drawFn(ctx, cols, rows);
+    var d = ctx.getImageData(0, 0, cols, rows).data;
+    var gray = new Float32Array(cols * rows);
+    for (var i = 0, p = 0; i < gray.length; i++, p += 4) {
+      var a = d[p + 3] / 255;
+      var lum = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+      gray[i] = lum * a + 255 * (1 - a);
+    }
+    return gray;
+  }
+
+  function adjust(gray, contrast, bright, invert) {
+    var k = 1 + contrast / 100;
+    for (var i = 0; i < gray.length; i++) {
+      var v = (gray[i] - 128) * k + 128 + bright * 1.28;
+      if (invert) v = 255 - v;
+      gray[i] = v < 0 ? 0 : v > 255 ? 255 : v;
+    }
+    return gray;
+  }
+
+  function spread(g, w, h, x, y, e) {
+    if (x < 0 || x >= w || y < 0 || y >= h) return;
+    g[y * w + x] += e;
+  }
+
+  function dither(gray, w, h, style) {
+    var g = Float32Array.from(gray), out = new Uint8Array(w * h);
+    if (style === 'sharp') {
+      for (var i = 0; i < g.length; i++) out[i] = g[i] < 128 ? 1 : 0;
+      return out;
+    }
+    var soft = style === 'soft';
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var idx = y * w + x, old = g[idx], nw = old < 128 ? 0 : 255;
+        out[idx] = nw === 0 ? 1 : 0;
+        var err = old - nw;
+        if (soft) {
+          spread(g, w, h, x + 1, y, err * 7 / 16);
+          spread(g, w, h, x - 1, y + 1, err * 3 / 16);
+          spread(g, w, h, x, y + 1, err * 5 / 16);
+          spread(g, w, h, x + 1, y + 1, err * 1 / 16);
+        } else {
+          var e = err / 8;
+          spread(g, w, h, x + 1, y, e); spread(g, w, h, x + 2, y, e);
+          spread(g, w, h, x - 1, y + 1, e); spread(g, w, h, x, y + 1, e);
+          spread(g, w, h, x + 1, y + 1, e); spread(g, w, h, x, y + 2, e);
+        }
+      }
+    }
+    return out;
+  }
+
+  function imageGrid() {
+    var img = state.image.img;
+    if (!img) return null;
+    var cols = state.image.detail;
+    var rows = Math.max(2, Math.round(cols * img.height / img.width));
+    var gray = sampleToGray(function (ctx, w, h) { ctx.drawImage(img, 0, 0, w, h); }, cols, rows);
+    adjust(gray, state.image.contrast, state.image.bright, state.image.invert);
+    return { w: cols, h: rows, cells: dither(gray, cols, rows, state.image.style) };
+  }
+
+  function textGrid() {
+    var txt = state.text.value || ' ';
+    var size = 200, pad = 60;
+    var font = '900 ' + size + 'px "' + state.text.font + '", sans-serif';
+    var m = document.createElement('canvas').getContext('2d');
+    m.font = font;
+
+    var big = document.createElement('canvas');
+    big.width = Math.ceil(Math.max(1, m.measureText(txt).width) + pad * 2);
+    big.height = size * 2;
+    var bx = big.getContext('2d');
+    bx.fillStyle = '#FFF'; bx.fillRect(0, 0, big.width, big.height);
+    bx.fillStyle = '#000';
+    bx.font = font; bx.textAlign = 'center'; bx.textBaseline = 'middle';
+    bx.fillText(txt, big.width / 2, big.height / 2);
+
+    var d = bx.getImageData(0, 0, big.width, big.height).data;
+    var minX = big.width, minY = big.height, maxX = -1, maxY = -1;
+    for (var y = 0; y < big.height; y++) {
+      for (var x = 0; x < big.width; x++) {
+        if (d[(y * big.width + x) * 4] < 200) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < 0) return { w: 2, h: 2, cells: new Uint8Array(4) };
+
+    var iw = maxX - minX + 1, ih = maxY - minY + 1;
+    var cols = state.text.detail;
+    var rows = Math.max(2, Math.round(cols * ih / iw));
+    var gray = sampleToGray(function (ctx, w, h) {
+      ctx.drawImage(big, minX, minY, iw, ih, 0, 0, w, h);
+    }, cols, rows);
+    if (state.text.invert) adjust(gray, 0, 0, 1);
+    var cells = new Uint8Array(cols * rows);
+    for (var i = 0; i < gray.length; i++) cells[i] = gray[i] < 128 ? 1 : 0;
+    return { w: cols, h: rows, cells: cells };
+  }
+
+  /* ---------- контур по снимку ----------
+     Линии кладём по изолиниям яркости: marching squares по той же серой карте,
+     что и дизеринг. Это и есть «разбор картинки» — штрих ложится по границе
+     тона, поэтому силуэт читается, а не выходит случайная россыпь точек.
+
+     Отрезки сшиваем в цепочки по номеру пересечённого ребра сетки: у каждого
+     ребра пересечение ровно одно, так что склейка точная, без сравнения
+     координат. Без сшивки у каждого отрезка была бы своя фаза пунктира — вместо
+     бегущей строчки вышла бы рябь.                                           */
+  var EDGE_W = 180;          // своя плотность: «Детализация» не должна двигать линии
+
+  // Таблица marching squares. Биты TL,TR,BR,BL = 8,4,2,1; рёбра 0 верх, 1 низ,
+  // 2 лево, 3 право. null — седло, его разбирает среднее по ячейке.
+  var MS = [
+    [], [[2, 1]], [[1, 3]], [[2, 3]],
+    [[0, 3]], null, [[0, 1]], [[0, 2]],
+    [[0, 2]], [[0, 1]], null, [[0, 3]],
+    [[2, 3]], [[1, 3]], [[2, 1]], []
+  ];
+
+  // Лёгкое сглаживание серой карты: по сырой изолинии идёт «лесенка» по границам
+  // ячеек, и пунктир на ней дрожит.
+  function blur3(g, w, h) {
+    var t = Float32Array.from(g), x, y, dx, dy;
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < w; x++) {
+        var sum = 0, n = 0;
+        for (dy = -1; dy <= 1; dy++) {
+          var yy = y + dy;
+          if (yy < 0 || yy >= h) continue;
+          for (dx = -1; dx <= 1; dx++) {
+            var xx = x + dx;
+            if (xx < 0 || xx >= w) continue;
+            sum += t[yy * w + xx]; n++;
+          }
+        }
+        g[y * w + x] = sum / n;
+      }
+    }
+  }
+
+  function traceLevel(g, cw, ch, level, out) {
+    var HN = cw * ch, nodes = {}, x, y, i;
+    function at(px, py) { return g[py * cw + px]; }
+    function nodeH(px, py) {                 // пересечение на горизонтальном ребре
+      var id = py * cw + px;
+      if (!nodes[id]) {
+        var a = at(px, py), b = at(px + 1, py);
+        nodes[id] = { x: px + (level - a) / (b - a), y: py, n: [] };
+      }
+      return id;
+    }
+    function nodeV(px, py) {                 // ...на вертикальном
+      var id = HN + py * cw + px;
+      if (!nodes[id]) {
+        var a = at(px, py), b = at(px, py + 1);
+        nodes[id] = { x: px, y: py + (level - a) / (b - a), n: [] };
+      }
+      return id;
+    }
+    function edgeNode(e, px, py) {
+      return e === 0 ? nodeH(px, py) : e === 1 ? nodeH(px, py + 1)
+        : e === 2 ? nodeV(px, py) : nodeV(px + 1, py);
+    }
+    function link(a, b) { nodes[a].n.push(b); nodes[b].n.push(a); }
+
+    for (y = 0; y < ch - 1; y++) {
+      for (x = 0; x < cw - 1; x++) {
+        var bits = (at(x, y) >= level ? 8 : 0) | (at(x + 1, y) >= level ? 4 : 0) |
+          (at(x + 1, y + 1) >= level ? 2 : 0) | (at(x, y + 1) >= level ? 1 : 0);
+        var pairs = MS[bits];
+        if (pairs === null) {
+          // седло: центр решает, какие углы отсекать, иначе линии пересекутся
+          var mid = (at(x, y) + at(x + 1, y) + at(x, y + 1) + at(x + 1, y + 1)) / 4;
+          var join = mid >= level;
+          pairs = (bits === 5) === join ? [[0, 2], [1, 3]] : [[0, 3], [2, 1]];
+        }
+        for (i = 0; i < pairs.length; i++) {
+          link(edgeNode(pairs[i][0], x, y), edgeNode(pairs[i][1], x, y));
+        }
+      }
+    }
+
+    var ids = Object.keys(nodes);
+    function cut(a, b) {
+      var na = nodes[a].n, ia = na.indexOf(b);
+      if (ia >= 0) na.splice(ia, 1);
+      var nb = nodes[b].n, ib = nb.indexOf(a);
+      if (ib >= 0) nb.splice(ib, 1);
+    }
+    function walk(start) {
+      var chain = [start], cur = start;
+      for (;;) {
+        var nx = nodes[cur].n[0];
+        if (nx === undefined) break;
+        cut(cur, nx);
+        chain.push(nx);
+        cur = nx;
+        if (cur === start) break;            // замкнулись
+      }
+      return chain;
+    }
+
+    // Сначала открытые концы: начни мы с середины, линия порвалась бы надвое.
+    var chains = [], c;
+    for (i = 0; i < ids.length; i++) {
+      if (nodes[ids[i]].n.length === 1) { c = walk(+ids[i]); if (c.length > 2) chains.push(c); }
+    }
+    for (i = 0; i < ids.length; i++) {
+      if (nodes[ids[i]].n.length > 0) { c = walk(+ids[i]); if (c.length > 2) chains.push(c); }
+    }
+
+    // Наружу — доли кадра: кривая не должна зависеть ни от плотности сетки,
+    // ни от размера экспорта.
+    var sx = 1 / (cw - 1), sy = 1 / (ch - 1);
+    for (i = 0; i < chains.length; i++) {
+      var pts = [];
+      for (var j = 0; j < chains[i].length; j++) {
+        var nd = nodes[chains[i][j]];
+        pts.push(nd.x * sx, nd.y * sy);
+      }
+      out.push(pts);
+    }
+  }
+
+  function edgeChains() {
+    var img = state.image.img;
+    if (!img) return [];
+    var cw = EDGE_W, ch = Math.max(2, Math.round(cw * img.height / img.width));
+    var g = sampleToGray(function (c, w, h) { c.drawImage(img, 0, 0, w, h); }, cw, ch);
+    adjust(g, state.image.contrast, state.image.bright, state.image.invert);
+    blur3(g, cw, ch); blur3(g, cw, ch);
+
+    // Уровни берём по реальному разбросу снимка, а не по 0..255: у блёклого кадра
+    // фиксированные пороги легли бы мимо и половина линий пропала бы.
+    var lo = Infinity, hi = -Infinity, i;
+    for (i = 0; i < g.length; i++) {
+      if (g[i] < lo) lo = g[i];
+      if (g[i] > hi) hi = g[i];
+    }
+    if (hi - lo < 1) return [];
+
+    var n = state.edge.levels, out = [];
+    for (i = 0; i < n; i++) traceLevel(g, cw, ch, lo + (hi - lo) * (i + 1) / (n + 1), out);
+    return out;
+  }
+
+  /* Случайная часть линий и вырез зоны «без патерна» — оба шага над готовыми
+     цепочками. Геометрию держим в кэше с ключом по тому, от чего она зависит:
+     иначе каждое движение ползунка толщины заново трассировало бы снимок.    */
+  var edgeCache = { key: '', paths: null };
+
+  function edgeKey() {
+    var s = state.image, e = state.edge;
+    return [s.ver, s.contrast, s.bright, s.invert, e.levels, e.share, state.seed,
+      maskAny('all') ? maskVer : 0].join('|');
+  }
+
+  function edgePaths() {
+    var key = edgeKey();
+    if (edgeCache.paths && edgeCache.key === key) return edgeCache.paths;
+    var raw = edgeChains(), share = state.edge.share / 100;
+    var sd = Math.imul(state.seed | 0, 0x85EBCA6B), runs = [], keep = [], i;
+    for (i = 0; i < raw.length; i++) cutShare(raw[i], i, share, sd, runs);
+    for (i = 0; i < runs.length; i++) pushMasked(runs[i], keep);
+    edgeCache = { key: key, paths: keep };
+    return keep;
+  }
+
+  // «Доля линий» режет не целые контуры, а куски вдоль них: на снимке, где
+  // изолиний всего пара, отбор целыми линиями работал бы как подброс монеты —
+  // ползунок прыгал бы от «всё» к «ничего». Кусками эффект ложится пятнами.
+  function cutShare(pts, idx, share, sd, out) {
+    var RUN = 28;                     // точек в куске, примерно шестая часть кадра
+    var run = [], keep = false, seg = -1;
+    for (var i = 0; i < pts.length; i += 2) {
+      var s = (i / 2 / RUN) | 0;
+      if (s !== seg) {
+        seg = s;
+        keep = hash01((idx * 7919 + s) ^ sd) < share;
+        // Подряд уцелевшие куски не разрезаем: иначе на 100% линия распалась бы
+        // на части, и у каждой пунктир пошёл бы со своей фазы.
+        if (!keep) {
+          if (run.length > 4) out.push(run);
+          run = [];
+        }
+      }
+      if (keep) run.push(pts[i], pts[i + 1]);
+    }
+    if (run.length > 4) out.push(run);
+  }
+
+  // Зона «без патерна» рвёт линию, а не прячет целиком: иначе один мазок кисти
+  // убирал бы контур через весь кадр.
+  function pushMasked(pts, out) {
+    if (!maskAny('all')) { out.push(pts); return; }
+    var run = [];
+    for (var i = 0; i < pts.length; i += 2) {
+      if (maskAt('all', pts[i], pts[i + 1])) {
+        if (run.length > 4) out.push(run);
+        run = [];
+      } else { run.push(pts[i], pts[i + 1]); }
+    }
+    if (run.length > 4) out.push(run);
+  }
+
+  // Толщина и шаг заданы долей ширины кадра, поэтому эффект выглядит одинаково
+  // в превью и в экспорте любого размера. span — ширина в единицах рисовальщика.
+  function edgeDash(span) {
+    var step = state.edge.step / 1000 * span;
+    // 0% — круглые точки (диаметр задаёт толщина), 100% — почти сплошная линия.
+    // Штрих зажимаем так, чтобы штрих+зазор всегда давали ровно step: период
+    // пунктира обязан совпадать с шагом, иначе сдвиг на целое число шагов за
+    // цикл не вернёт узор на место и ролик разойдётся на стыке.
+    var dot = Math.min(Math.max(step * state.edge.dash / 100, step * 0.004), step * 0.92);
+    return { sw: state.edge.width / 1000 * span, step: step, dot: dot, gap: step - dot };
+  }
+
+  function edgeOn() { return !!state.edge.on && state.tab === 'image' && !!state.image.img; }
+
+  // Снимок под контуром — тот же файл, что и на вкладке: грузить его второй раз
+  // в «Фон» смысла нет.
+  function photoUnder() {
+    return edgeOn() && state.edge.photo ? state.image.img : null;
+  }
+
+  // «Патерн: Нет» гасит только отрисовку — сетка нужна дальше, по ней считается
+  // размер кадра.
+  function patternOn() { return !(edgeOn() && !state.edge.pattern); }
+
+  function edgeSVG(gw, gh, A) {
+    if (!edgeOn()) return '';
+    var paths = edgePaths();
+    if (!paths.length) return '';
+    var D = edgeDash(gw), d = [], i, j;
+    for (i = 0; i < paths.length; i++) {
+      var p = paths[i], seg = 'M' + fmt(p[0] * gw) + ' ' + fmt(p[1] * gh);
+      for (j = 2; j < p.length; j += 2) seg += 'L' + fmt(p[j] * gw) + ' ' + fmt(p[j + 1] * gh);
+      d.push(seg);
+    }
+    return '<g fill="none" stroke="' + state.edge.color + '" stroke-linecap="round" ' +
+      'stroke-linejoin="round" stroke-width="' + fmt(D.sw) + '" ' +
+      'stroke-dasharray="' + fmt(D.dot) + ' ' + fmt(D.gap) + '" ' +
+      'stroke-dashoffset="' + fmt(-A.dashPh * D.step) + '">' +
+      '<path d="' + d.join('') + '"/></g>';
+  }
+
+  function drawEdge(ctx, W, H, A) {
+    if (!edgeOn()) return;
+    var paths = edgePaths();
+    if (!paths.length) return;
+    var D = edgeDash(W);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.strokeStyle = state.edge.color;
+    ctx.lineWidth = D.sw;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.setLineDash([D.dot, D.gap]);
+    ctx.lineDashOffset = -A.dashPh * D.step;
+    ctx.beginPath();
+    for (var i = 0; i < paths.length; i++) {
+      var p = paths[i];
+      ctx.moveTo(p[0] * W, p[1] * H);
+      for (var j = 2; j < p.length; j += 2) ctx.lineTo(p[j] * W, p[j + 1] * H);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  /* ---------- SVG ---------- */
+  function activeShape() {
+    if (state.shape === 'custom') return state.custom || SHAPES.circle;
+    return SHAPES[state.shape];
+  }
+
+  function fmt(n) { return Math.round(n * 1000) / 1000; }
+
+  // Реальные габариты фигуры (с учётом поворота), чтобы элемент точно вписался
+  // в ячейку: без этого повёрнутый ромб вылезает на соседей.
+  var measureSVG = null;
+  function ensureMeasure() {
+    if (measureSVG) return;
+    measureSVG = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    measureSVG.setAttribute('width', '0');
+    measureSVG.setAttribute('height', '0');
+    measureSVG.style.cssText = 'position:absolute;left:-99999px;top:0';
+    document.body.appendChild(measureSVG);
+  }
+  function shapeBox(markup) {
+    ensureMeasure();
+    measureSVG.innerHTML = '<g>' + markup + '</g>';
+    var b = measureSVG.firstChild.getBBox();
+    return (b.width > 0 && b.height > 0) ? b : null;
+  }
+
+  /* ---------- слой «кода» ---------- */
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  // Имя шрифта попадает в атрибут в одинарных кавычках — вычищаем всё,
+  // что может его сломать.
+  function fontStack() {
+    var f = (state.code.font || '').replace(/['"<>&]/g, '').trim();
+    return (f ? '"' + f + '", ' : '') + '"Courier New", monospace';
+  }
+
+  /* --- символ -> кривые ---------------------------------------------------
+     Экспортировать <text> нельзя: редакторы тянут его как редактируемый текст
+     и требуют тот же шрифт на машине того, кто откроет файл. Поэтому рисуем
+     глиф на canvas и обводим контур по альфе (marching squares) — на выходе
+     обычный <path>, независимый от шрифта.                                   */
+  var GLYPH_PX = 160;    // кегль трассировки: точность ~0.6% от высоты знака
+  var GLYPH_PAD = 6;
+  // Порог намеренно дробный: альфа — целое, поэтому точка пересечения никогда
+  // не попадёт ровно в угол ячейки. Иначе точки с разных рёбер совпадают,
+  // цепочка отрезков рвётся и контур разваливается на огрызки.
+  var GLYPH_ISO = 127.5;
+
+  function glyphAlpha(ch, stack) {
+    var cv = document.createElement('canvas');
+    var ctx = cv.getContext('2d');
+    var font = GLYPH_PX + 'px ' + stack;
+    ctx.font = font;
+    var m = ctx.measureText(ch);
+    // actualBoundingBox* даёт настоящие габариты чернил: знак может уходить
+    // левее нуля и ниже базовой линии, по m.width этого не видно.
+    var left = Math.ceil(m.actualBoundingBoxLeft || 0);
+    var right = Math.ceil(m.actualBoundingBoxRight || m.width || 0);
+    var asc = Math.ceil(m.actualBoundingBoxAscent || GLYPH_PX);
+    var desc = Math.ceil(m.actualBoundingBoxDescent || 0);
+    var ox = left + GLYPH_PAD, oy = asc + GLYPH_PAD;
+    var w = ox + right + GLYPH_PAD, h = oy + desc + GLYPH_PAD;
+    if (w < 3 || h < 3 || w > 4000 || h > 4000) return null;
+
+    cv.width = w; cv.height = h;
+    ctx = cv.getContext('2d');           // смена размера сбрасывает контекст
+    ctx.font = font;
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#000';
+    ctx.fillText(ch, ox, oy);
+    return { d: ctx.getImageData(0, 0, w, h).data, w: w, h: h };
+  }
+
+  // Marching squares: каждая ячейка сетки даёт отрезок, ориентированный так,
+  // что залитая область слева. Точки на общих рёбрах считаются одинаковой
+  // формулой, поэтому отрезки стыкуются точно и собираются в замкнутые контуры.
+  function traceAlpha(a, w, h) {
+    var iso = GLYPH_ISO, links = {}, k;
+    function v(x, y) { return a[(y * w + x) * 4 + 3]; }
+    function t(p, q) { var dd = q - p; return dd ? (iso - p) / dd : 0.5; }
+    function key(p) { return p[0].toFixed(4) + ',' + p[1].toFixed(4); }
+    function add(p, q) { k = key(p); if (!links[k]) links[k] = q; }
+
+    for (var y = 0; y < h - 1; y++) {
+      for (var x = 0; x < w - 1; x++) {
+        var A = v(x, y), B = v(x + 1, y), C = v(x + 1, y + 1), D = v(x, y + 1);
+        var cs = (A >= iso ? 8 : 0) | (B >= iso ? 4 : 0) | (C >= iso ? 2 : 0) | (D >= iso ? 1 : 0);
+        if (cs === 0 || cs === 15) continue;
+        var eT = [x + t(A, B), y];
+        var eR = [x + 1, y + t(B, C)];
+        var eB = [x + t(D, C), y + 1];
+        var eL = [x, y + t(A, D)];
+        switch (cs) {
+          case 1: add(eB, eL); break;
+          case 2: add(eR, eB); break;
+          case 3: add(eR, eL); break;
+          case 4: add(eT, eR); break;
+          case 5: add(eT, eR); add(eB, eL); break;
+          case 6: add(eT, eB); break;
+          case 7: add(eT, eL); break;
+          case 8: add(eL, eT); break;
+          case 9: add(eB, eT); break;
+          case 10: add(eL, eT); add(eR, eB); break;
+          case 11: add(eR, eT); break;
+          case 12: add(eL, eR); break;
+          case 13: add(eB, eR); break;
+          case 14: add(eL, eB); break;
+        }
+      }
+    }
+
+    var out = [], seen = {};
+    for (var start in links) {
+      if (seen[start]) continue;
+      var poly = [], cur = start;
+      while (links[cur] && !seen[cur]) {
+        seen[cur] = 1;
+        var p = links[cur];
+        poly.push(p);
+        cur = key(p);
+      }
+      if (poly.length > 2) out.push(poly);
+    }
+    return out;
+  }
+
+  // Рамер-Дуглас-Пекер: обводка идёт по пикселям и даёт сотни точек на знак,
+  // без прореживания файл распухает в разы.
+  function simplify(pts, eps) {
+    var n = pts.length;
+    if (n < 4) return pts;
+    var keep = new Uint8Array(n);
+    keep[0] = keep[n - 1] = 1;
+    var stack = [[0, n - 1]];
+    while (stack.length) {
+      var s = stack.pop(), i0 = s[0], i1 = s[1];
+      if (i1 - i0 < 2) continue;
+      var ax = pts[i0][0], ay = pts[i0][1];
+      var dx = pts[i1][0] - ax, dy = pts[i1][1] - ay;
+      var len = Math.sqrt(dx * dx + dy * dy);
+      var best = -1, bi = -1;
+      for (var i = i0 + 1; i < i1; i++) {
+        var px = pts[i][0] - ax, py = pts[i][1] - ay;
+        var dist = len ? Math.abs(px * dy - py * dx) / len : Math.sqrt(px * px + py * py);
+        if (dist > best) { best = dist; bi = i; }
+      }
+      if (best > eps) { keep[bi] = 1; stack.push([i0, bi], [bi, i1]); }
+    }
+    var res = [];
+    for (var j = 0; j < n; j++) if (keep[j]) res.push(pts[j]);
+    return res;
+  }
+
+  var glyphCache = {};
+  function glyphPath(ch) {
+    var stack = fontStack();
+    var ck = stack + '|' + ch;
+    if (ck in glyphCache) return glyphCache[ck];
+    glyphCache[ck] = buildGlyph(ch, stack);
+    return glyphCache[ck];
+  }
+
+  function buildGlyph(ch, stack) {
+    var img = glyphAlpha(ch, stack);
+    if (!img) return null;
+    var polys = traceAlpha(img.d, img.w, img.h);
+    if (!polys.length) return null;
+
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    polys.forEach(function (p) {
+      p.forEach(function (q) {
+        if (q[0] < minX) minX = q[0];
+        if (q[0] > maxX) maxX = q[0];
+        if (q[1] < minY) minY = q[1];
+        if (q[1] > maxY) maxY = q[1];
+      });
+    });
+    var bw = maxX - minX, bh = maxY - minY;
+    if (!(bw > 0) || !(bh > 0)) return null;
+
+    // Контур начинаем с угловой точки: иначе упрощение срезает стык.
+    var d = polys.map(function (p) {
+      var s = 0;
+      for (var i = 1; i < p.length; i++) {
+        if (p[i][1] < p[s][1] || (p[i][1] === p[s][1] && p[i][0] < p[s][0])) s = i;
+      }
+      var rot = p.slice(s).concat(p.slice(0, s));
+      rot.push(rot[0]);
+      rot = simplify(rot, 0.7);
+      rot.pop();
+      // Команду L повторять не нужно — пары координат после неё идут подряд.
+      return 'M' + rot.map(function (q) {   // 0.1px при кегле 160 — на порядок ниже видимого
+        return (Math.round((q[0] - minX) * 10) / 10) + ' ' + (Math.round((q[1] - minY) * 10) / 10);
+      }).join(' ') + 'Z';
+    }).join('');
+
+    return { d: d, w: bw, h: bh };
+  }
+
+  function glyphMarkup(ch, x, y, cell) {
+    var g = glyphPath(ch);
+    if (!g) return '';
+    // 1e6, а не fmt: масштаб тут порядка 0.006, три знака дали бы ошибку в разы.
+    var k2 = cell / Math.max(g.w, g.h);
+    var tx = x + 0.5 - g.w * k2 / 2;
+    var ty = y + 0.5 - g.h * k2 / 2;
+    return '<path transform="translate(' + fmt(tx) + ' ' + fmt(ty) + ') scale(' +
+      (Math.round(k2 * 1e8) / 1e8) + ')" d="' + g.d + '"/>';
+  }
+
+  // Дешёвый детерминированный разброс по индексу ячейки: нужен, чтобы символы
+  // перещёлкивались вразнобой, а не все разом.
+  function hash01(i) {
+    var t = Math.imul(i ^ 0x9E3779B9, 0x85EBCA6B);
+    t ^= t >>> 13; t = Math.imul(t, 0xC2B2AE35); t ^= t >>> 16;
+    return (t >>> 0) / 4294967296;
+  }
+
+  /* Какие ячейки заменить символом и на какой именно.
+
+     И выбор, и знак привязаны к номеру ячейки, а не к её месту в списке
+     заполненных. Раньше знак брался из перемешанного «мешка» по индексу в
+     списке — стоило «Волне» сдвинуть пару ячеек, список пересобирался,
+     индексы съезжали, и в кадре разом перещёлкивались все знаки.
+     Теперь эти режимы меняют только то, где символы есть, а не какие они:
+     сменой знаков во времени управляет исключительно «Перебор кода».          */
+  function codeMap(cells, w, A) {
+    var g = state.code.glyphs;
+    if (!state.code.on || !g.length || state.code.share <= 0) return null;
+
+    var sd = Math.imul(state.seed | 0, 0x9E3779B1);
+    var share = state.code.share / 100, chosen = [], i;
+
+    if (state.code.clustered) {
+      // «Пятна»: берём ячейки с максимумом отдельного шумового поля —
+      // высокие значения лежат связными областями, а не по одной.
+      var noise = getNoise(state.seed ^ 0x2545F491);
+      var sc = Math.max(2.5, w / 9), scored = [];
+      for (i = 0; i < cells.length; i++) {
+        if (!cells[i]) continue;
+        scored.push({ i: i, v: noise((i % w) / sc + A.cdx, ((i / w) | 0) / sc + A.cdy, A.cz) });
+      }
+      scored.sort(function (a, b) { return b.v - a.v; });
+      var n = Math.round(scored.length * share);
+      for (i = 0; i < n; i++) chosen.push(scored[i].i);
+    } else {
+      // Порог по хэшу вместо тасовки: ячейка сама по себе либо «кодовая», либо
+      // нет — и это не зависит от того, что творится с соседями.
+      for (i = 0; i < cells.length; i++) {
+        if (cells[i] && hash01(i ^ sd ^ 0x5F356495) < share) chosen.push(i);
+      }
+    }
+    // Зону вычитаем последней: всё, что вне неё, остаётся ровно таким же, каким
+    // было до рисования — зона только стирает код, а не уплотняет остальное.
+    if (maskAny('code')) {
+      var h = cells.length / w;
+      chosen = chosen.filter(function (c) {
+        return !maskAt('code', ((c % w) + 0.5) / w, (((c / w) | 0) + 0.5) / h);
+      });
+    }
+    if (!chosen.length) return null;
+
+    var map = {};
+    // Шаг перебора кратен числу символов, поэтому за цикл каждая ячейка
+    // проходит целое число оборотов набора и возвращается к своему знаку.
+    var steps = g.length * A.scrRot;
+    for (i = 0; i < chosen.length; i++) {
+      var cell = chosen[i];
+      var gi = Math.floor(hash01(cell ^ sd ^ 0x7ED55D16) * g.length) % g.length;
+      if (A.scr && hash01(cell ^ sd) < A.scr) {
+        gi = (gi + Math.floor(A.ph * steps + hash01(cell ^ 0x51ED2701))) % g.length;
+      }
+      map[cell] = g[gi];
+    }
+    return map;
+  }
+
+  // Геометрия элемента в единицах сетки — одна на кадр, считают и SVG, и canvas.
+  function cellGeom(A) {
+    var shape = activeShape();
+    var s = A.scale / 100, off = (1 - s) / 2;
+    var vb = shape.vb.split(/[\s,]+/).map(Number);
+    var vbX = vb[0], vbY = vb[1], vbW = vb[2] || 1, vbH = vb[3] || 1;
+    var cx = vbX + vbW / 2, cy = vbY + vbH / 2;
+    var inner = A.rot
+      ? '<g transform="rotate(' + fmt(A.rot) + ' ' + fmt(cx) + ' ' + fmt(cy) + ')">' + shape.content + '</g>'
+      : shape.content;
+    var box = shapeBox(inner) || { x: vbX, y: vbY, width: vbW, height: vbH };
+    var k = s / Math.max(box.width, box.height);
+    return {
+      inner: inner, box: box, k: k, off: off, cx: cx, cy: cy,
+      vbX: vbX, vbY: vbY, vbW: vbW, vbH: vbH,
+      padX: (s - box.width * k) / 2,
+      padY: (s - box.height * k) / 2
+    };
+  }
+
+  // Картинка считается фоном только когда она реально загружена: иначе режим
+  // ведёт себя как «Прозрачный», и предупреждения про альфу остаются верными.
+  function bgImage() {
+    return state.bg.mode === 'image' && state.bg.img ? state.bg.img : null;
+  }
+  function bgColor() {
+    var m = state.bg.mode;
+    if (m === 'none' || m === 'image') return null;
+    return m === 'white' ? '#FFFFFF' : m === 'black' ? '#000000' : state.bg.color;
+  }
+  function bgOpaque() { return !!bgColor() || !!bgImage() || !!photoUnder(); }
+
+  // Плоская геометрия без <defs>/<symbol>/<use>: так SVG корректно читают
+  // Figma, Illustrator и прочие редакторы (SVG2-ссылки они не разбирают).
+  function toSVG(grid, A) {
+    var w = grid.w, h = grid.h, cells = grid.cells;
+    var G = cellGeom(A);
+    var off = G.off, box = G.box, k = G.k, inner = G.inner;
+    var padX = G.padX, padY = G.padY;              // центрируем в ячейке
+
+    // общий scale выносим наружу — внутри остаётся только translate
+    var parts = [], texts = [];
+    if (patternOn()) {
+      var code = codeMap(cells, w, A);
+      var glyphCell = state.code.size / 100;
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          var idx = y * w + x;
+          if (!cells[idx]) continue;
+          if (code && idx in code) {        // ячейка отдана под символ — фигуру не рисуем
+            texts.push(glyphMarkup(code[idx], x, y, glyphCell));
+            continue;
+          }
+          var tx = (x + off + padX) / k - box.x;
+          var ty = (y + off + padY) / k - box.y;
+          parts.push('<g transform="translate(' + fmt(tx) + ' ' + fmt(ty) + ')">' + inner + '</g>');
+        }
+      }
+    }
+
+    // размер экспорта: на «Текстуре» задаётся вручную, иначе — по пропорциям сетки
+    var outW, outH;
+    if (state.tab === 'texture') { outW = state.size.w; outH = state.size.h; }
+    else { outW = w * 12; outH = h * 12; }
+
+    var bg = bgColor(), bgIm = bgImage();
+    // Картинку кладём как data-URL: скачанный SVG должен открываться сам по себе,
+    // без файла рядом.
+    var bgTag = bg ? '<rect width="' + w + '" height="' + h + '" fill="' + bg + '"/>'
+      : bgIm ? '<image href="' + state.bg.url + '" width="' + w + '" height="' + h +
+        '" preserveAspectRatio="xMidYMid ' + (state.bg.fit === 'cover' ? 'slice' : 'meet') + '"/>'
+      : '';
+    // Снимок под контуром тоже вшиваем data-URL'ом — файл должен открываться сам.
+    var photoTag = photoUnder() && state.image.url
+      ? '<image href="' + state.image.url + '" width="' + w + '" height="' + h +
+        '" preserveAspectRatio="xMidYMid slice"/>'
+      : '';
+    return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ' +
+      'viewBox="0 0 ' + w + ' ' + h + '" ' +
+      'width="' + outW + '" height="' + outH + '">' + bgTag + photoTag +
+      '<g fill="' + state.fg + '">' +
+      '<g transform="scale(' + (Math.round(k * 1e8) / 1e8) + ')">' + parts.join('') + '</g>' +
+      // evenodd: внутренние «дырки» знаков (0, @, #) вычитаются независимо от
+      // направления обхода контура, которое трассировка не гарантирует.
+      (texts.length ? '<g fill-rule="evenodd">' + texts.join('') + '</g>' : '') +
+      '</g>' + edgeSVG(w, h, A) + '</svg>';
+  }
+
+  function fluid(svg) {
+    return svg.replace(/width="\d+" height="\d+"/,
+      'width="100%" height="100%" preserveAspectRatio="xMidYMid meet"');
+  }
+
+  /* центральный холст: вписываем в свободное место, сохраняя пропорции экспорта */
+  function layoutStage() {
+    if (!lastAspect) return;
+    var box = stageWrap.getBoundingClientRect();
+    var pad = 96;
+    var availW = box.width - pad, availH = box.height - pad;
+    var k = Math.min(availW / lastAspect.w, availH / lastAspect.h);
+    stage.style.width = Math.max(40, Math.floor(lastAspect.w * k)) + 'px';
+    stage.style.height = Math.max(40, Math.floor(lastAspect.h * k)) + 'px';
+    syncMaskLayer();
+  }
+
+  /* ---------- зоны-исключения ----------
+     Две независимые маски: 'code' убирает только символы, 'all' гасит патерн
+     целиком. Каждую держим в отдельном холсте и сэмплим по нормированным
+     координатам ячейки: «Детализация» и размер кадра меняются, а зона должна
+     оставаться ровно там, где её нарисовали.                                 */
+  var MASK_W = 256, MASK_COLOR = { code: '#FF3B30', all: '#1B6EF3' };
+  var maskVer = 0;          // счётчик правок зоны: по нему сбрасывается кэш контура
+  var maskLayer = document.getElementById('mask-layer');
+  var masks = { code: null, all: null };
+
+  function maskOf(key) {
+    var a = lastAspect || { w: state.size.w, h: state.size.h };
+    var mh = Math.max(1, Math.round(MASK_W * a.h / a.w));
+    var m = masks[key];
+    if (!m) {
+      var cv = document.createElement('canvas');
+      cv.width = MASK_W; cv.height = mh;
+      m = masks[key] = { cv: cv, ctx: cv.getContext('2d'), bits: null, any: false };
+    } else if (m.cv.height !== mh) {
+      // пропорции кадра сменились — переносим рисунок, а не теряем его
+      var old = document.createElement('canvas');
+      old.width = m.cv.width; old.height = m.cv.height;
+      old.getContext('2d').drawImage(m.cv, 0, 0);
+      m.cv.height = mh;
+      m.ctx = m.cv.getContext('2d');
+      m.ctx.drawImage(old, 0, 0, MASK_W, mh);
+      m.bits = null;
+    }
+    return m;
+  }
+
+  function maskAny(key) { var m = masks[key]; return !!(m && m.any); }
+  function maskAt(key, nx, ny) {
+    var m = masks[key];
+    if (!m || !m.any) return false;
+    if (!m.bits) m.bits = m.ctx.getImageData(0, 0, m.cv.width, m.cv.height).data;
+    var mx = clampi((nx * m.cv.width) | 0, m.cv.width - 1);
+    var my = clampi((ny * m.cv.height) | 0, m.cv.height - 1);
+    return m.bits[(my * m.cv.width + mx) * 4 + 3] > 127;
+  }
+  function clampi(v, max) { return v < 0 ? 0 : v > max ? max : v; }
+
+  // Зона без патерна гасит ячейки уже в готовой сетке — поэтому работает
+  // одинаково на «Текстуре», «Изображении» и «Тексте».
+  function punchGrid(g) {
+    if (!g || !maskAny('all')) return g;
+    var cells = new Uint8Array(g.cells);      // базовую сетку кэшируем — правим копию
+    for (var i = 0; i < cells.length; i++) {
+      if (cells[i] && maskAt('all', ((i % g.w) + 0.5) / g.w, (((i / g.w) | 0) + 0.5) / g.h)) cells[i] = 0;
+    }
+    return { w: g.w, h: g.h, cells: cells };
+  }
+
+  var maskHover = null;          // позиция курсора в пикселях слоя, null — курсора над кадром нет
+
+  function syncMaskLayer() {
+    var on = state.mask.layer !== 'off';
+    stage.classList.toggle('mask-draw', on);
+    if (!on) return;
+    var box = stage.getBoundingClientRect();
+    maskLayer.width = Math.max(1, Math.round(box.width));
+    maskLayer.height = Math.max(1, Math.round(box.height));
+    var c = maskLayer.getContext('2d');
+    c.clearRect(0, 0, maskLayer.width, maskLayer.height);
+    // видно обе зоны, но та, которую сейчас рисуем, ярче — иначе не понять, куда кладётся мазок
+    ['all', 'code'].forEach(function (k) {
+      var m = masks[k];
+      if (!m) return;
+      c.globalAlpha = k === state.mask.layer ? 0.5 : 0.2;
+      c.drawImage(m.cv, 0, 0, maskLayer.width, maskLayer.height);
+    });
+    c.globalAlpha = 1;
+    drawBrush(c);
+  }
+
+  // Кисть под курсором: размер задан в процентах от ширины кадра, на глаз его не
+  // прикинуть — поэтому показываем ровно тот круг, который ляжет по клику.
+  function drawBrush(c) {
+    if (!maskHover) return;
+    var r = brushR(maskLayer.width);
+    var erase = state.mask.tool === 'erase';
+    c.beginPath();
+    c.arc(maskHover.x, maskHover.y, r, 0, Math.PI * 2);
+    if (!erase) { c.fillStyle = MASK_COLOR[state.mask.layer]; c.globalAlpha = 0.35; c.fill(); }
+    // Двойная обводка: тёмная поверх светлой читается и на белом фоне, и на чёрных элементах.
+    c.globalAlpha = 1;
+    c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.9)'; c.stroke();
+    c.lineWidth = 1; c.strokeStyle = erase ? '#111' : MASK_COLOR[state.mask.layer]; c.stroke();
+    // родной курсор скрыт, поэтому центр отмечаем точкой — иначе не прицелиться
+    c.beginPath(); c.arc(maskHover.x, maskHover.y, 1.5, 0, Math.PI * 2);
+    c.fillStyle = erase ? '#111' : MASK_COLOR[state.mask.layer]; c.fill();
+  }
+
+  function brushR(w) { return Math.max(1, state.mask.size / 100 * w / 2); }
+
+  var maskLast = null;
+  function maskStroke(e) {
+    var key = state.mask.layer;
+    if (key === 'off') return;
+    var m = maskOf(key), box = maskLayer.getBoundingClientRect();
+    var x = (e.clientX - box.left) / box.width * m.cv.width;
+    var y = (e.clientY - box.top) / box.height * m.cv.height;
+    var r = brushR(m.cv.width);
+    m.ctx.globalCompositeOperation = state.mask.tool === 'erase' ? 'destination-out' : 'source-over';
+    m.ctx.fillStyle = m.ctx.strokeStyle = MASK_COLOR[key];
+    if (maskLast) {
+      // между событиями мыши бывают большие скачки — соединяем линией, иначе
+      // на быстром движении остаётся пунктир
+      m.ctx.lineWidth = r * 2; m.ctx.lineCap = 'round';
+      m.ctx.beginPath();
+      m.ctx.moveTo(maskLast.x, maskLast.y); m.ctx.lineTo(x, y);
+      m.ctx.stroke();
+    } else {
+      m.ctx.beginPath(); m.ctx.arc(x, y, r, 0, Math.PI * 2); m.ctx.fill();
+    }
+    m.ctx.globalCompositeOperation = 'source-over';
+    maskLast = { x: x, y: y };
+    m.bits = null; maskVer++;
+    if (state.mask.tool === 'paint') m.any = true;
+    syncMaskLayer();
+  }
+
+  var maskDown = false;
+  maskLayer.addEventListener('pointerdown', function (e) {
+    maskDown = true; maskLast = null;
+    // капчур нужен, чтобы мазок не обрывался при выходе за край кадра
+    try { maskLayer.setPointerCapture(e.pointerId); } catch (err) {}
+    maskStroke(e);
+  });
+  maskLayer.addEventListener('pointermove', function (e) {
+    var box = maskLayer.getBoundingClientRect();
+    maskHover = {
+      x: (e.clientX - box.left) / box.width * maskLayer.width,
+      y: (e.clientY - box.top) / box.height * maskLayer.height
+    };
+    // maskStroke сам дорисует кисть через syncMaskLayer — двойной перерисовки не будет
+    if (maskDown) maskStroke(e); else syncMaskLayer();
+  });
+  maskLayer.addEventListener('pointerleave', function () {
+    maskHover = null;
+    syncMaskLayer();
+  });
+  function maskEnd(e) {
+    if (!maskDown) return;
+    maskDown = false; maskLast = null;
+    try { maskLayer.releasePointerCapture(e.pointerId); } catch (err) {}
+    render();        // тяжёлую пересборку SVG делаем один раз, на отпускании
+  }
+  maskLayer.addEventListener('pointerup', maskEnd);
+  maskLayer.addEventListener('pointercancel', maskEnd);
+
+  /* ---------- canvas-рендерер ----------
+     Перестраивать SVG-дерево из ~6000 узлов 30 раз в секунду браузер не тянет,
+     поэтому для анимации есть второй путь вывода: контуры собираются в один
+     Path2D и заливаются одним вызовом.                                       */
+  var p2dCache = {}, glyphP2DCache = {};
+
+  function shapeP2D() {
+    var key = state.shape;
+    if (p2dCache[key]) return p2dCache[key];
+    var p;
+    if (key === 'circle') { p = new Path2D(); p.arc(18, 18, 18, 0, Math.PI * 2); }
+    else p = new Path2D(DIAMOND);
+    return (p2dCache[key] = p);
+  }
+
+  function glyphP2D(ch) {
+    var g = glyphPath(ch);
+    if (!g) return null;
+    var key = fontStack() + '|' + ch;
+    return glyphP2DCache[key] || (glyphP2DCache[key] = new Path2D(g.d));
+  }
+
+  // Произвольный загруженный SVG в Path2D не разобрать, поэтому он один раз
+  // растрируется и тонируется, а дальше кладётся в ячейки как картинка.
+  function customSprite() {
+    var c = state.custom;
+    if (!c || !c.img) return null;
+    if (c.tintCv && c.tint === state.fg) return c.tintCv;
+    var R = 512, cv = document.createElement('canvas');
+    cv.width = R; cv.height = R;
+    var x = cv.getContext('2d');
+    x.drawImage(c.img, 0, 0, R, R);
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = state.fg;
+    x.fillRect(0, 0, R, R);
+    c.tintCv = cv; c.tint = state.fg;
+    return cv;
+  }
+
+  function drawGrid(ctx, W, H, grid, A) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    var bg = bgColor();
+    if (bg) { ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); }
+    var bgIm = bgImage();
+    if (bgIm) {
+      var iw = bgIm.naturalWidth || bgIm.width, ih = bgIm.naturalHeight || bgIm.height;
+      var s = state.bg.fit === 'cover' ? Math.max(W / iw, H / ih) : Math.min(W / iw, H / ih);
+      ctx.drawImage(bgIm, (W - iw * s) / 2, (H - ih * s) / 2, iw * s, ih * s);
+    }
+    var photo = photoUnder();
+    if (photo) {
+      var pw = photo.naturalWidth || photo.width, phh = photo.naturalHeight || photo.height;
+      var ps = Math.max(W / pw, H / phh);
+      ctx.drawImage(photo, (W - pw * ps) / 2, (H - phh * ps) / 2, pw * ps, phh * ps);
+    }
+
+    var w = grid.w, h = grid.h, cells = grid.cells;
+    var G = cellGeom(A), k = G.k, box = G.box, off = G.off;
+
+    ctx.setTransform(W / w, 0, 0, H / h, 0, 0);
+    ctx.fillStyle = state.fg;
+
+    if (!patternOn()) { drawEdge(ctx, W, H, A); return; }
+    var code = codeMap(cells, w, A);
+    var glyphCell = state.code.size / 100;
+
+    var sprite = state.shape === 'custom' ? customSprite() : null;
+    var base = sprite ? null : shapeP2D();
+    // Поворот и общий масштаб на кадре постоянны, меняется только сдвиг ячейки,
+    // поэтому матрицу собираем из готовых коэффициентов, а не цепочкой вызовов.
+    var rad = A.rot * Math.PI / 180, co = Math.cos(rad), si = Math.sin(rad);
+    var Ce = G.cx - G.cx * co + G.cy * si;
+    var Cf = G.cy - G.cx * si - G.cy * co;
+
+    var agg = base ? new Path2D() : null, glyphs = new Path2D();
+    var hasShape = false, hasGlyph = false;
+
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        var idx = y * w + x;
+        if (!cells[idx]) continue;
+        if (code && idx in code) {
+          var gp = glyphP2D(code[idx]);
+          if (gp) {
+            var g = glyphPath(code[idx]);
+            var k2 = glyphCell / Math.max(g.w, g.h);
+            glyphs.addPath(gp, new DOMMatrix([k2, 0, 0, k2,
+              x + 0.5 - g.w * k2 / 2, y + 0.5 - g.h * k2 / 2]));
+            hasGlyph = true;
+          }
+          continue;
+        }
+        var tx = (x + off + G.padX) / k - box.x;
+        var ty = (y + off + G.padY) / k - box.y;
+        if (base) {
+          agg.addPath(base, new DOMMatrix([k * co, k * si, -k * si, k * co,
+            k * (Ce + tx), k * (Cf + ty)]));
+          hasShape = true;
+        } else if (sprite) {
+          ctx.save();
+          ctx.transform(k * co, k * si, -k * si, k * co, k * (Ce + tx), k * (Cf + ty));
+          ctx.drawImage(sprite, G.vbX, G.vbY, G.vbW, G.vbH);
+          ctx.restore();
+        }
+      }
+    }
+    if (hasShape) ctx.fill(agg);
+    // evenodd: «дырки» знаков вычитаются независимо от направления обхода
+    if (hasGlyph) ctx.fill(glyphs, 'evenodd');
+    drawEdge(ctx, W, H, A);
+  }
+
+  /* ---------- кадр ---------- */
+  var baseGrid = null;      // на «Изображении»/«Тексте» сетка от фазы не зависит
+
+  function frameGrid(A) {
+    if (state.tab === 'texture') return punchGrid(textureGrid(A));
+    if (!baseGrid) baseGrid = state.tab === 'image' ? imageGrid() : textGrid();
+    return punchGrid(baseGrid);
+  }
+
+  function exportSize() {
+    if (state.tab === 'texture') return { w: state.size.w, h: state.size.h };
+    var g = frameGrid(animAt(0));
+    if (!g) return null;
+    // кодеки требуют чётные стороны
+    return { w: (g.w * 12) & ~1, h: (g.h * 12) & ~1 };
+  }
+
+  function currentSVG() {
+    var A = animAt(state.anim.on ? curPhase : 0);
+    var grid = frameGrid(A);
+    return grid ? toSVG(grid, A) : '';
+  }
+
+  /* ---------- воспроизведение ---------- */
+  var animCv = null, animCtx = null, prevCv = null, prevCtx = null;
+  var rafId = 0, phaseT0 = 0, curPhase = 0;
+
+  function paintFrame(ctx, W, H, ph) {
+    var A = animAt(ph);
+    var grid = frameGrid(A);
+    if (grid) drawGrid(ctx, W, H, grid, A);
+    return !!grid;
+  }
+
+  function tick(now) {
+    rafId = requestAnimationFrame(tick);
+    var dur = state.anim.dur * 1000;
+    curPhase = (((now - phaseT0) % dur) + dur) % dur / dur;
+    paintFrame(animCtx, animCv.width, animCv.height, curPhase);
+    prevCtx.clearRect(0, 0, prevCv.width, prevCv.height);
+    prevCtx.drawImage(animCv, 0, 0, prevCv.width, prevCv.height);
+  }
+
+  function stopAnim() {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+
+  function startAnim() {
+    var d = exportSize();
+    if (!d) { showEmpty(); return; }
+    if (!animCv) {
+      animCv = document.createElement('canvas');
+      prevCv = document.createElement('canvas');
+    }
+    animCv.width = d.w; animCv.height = d.h;
+    animCtx = animCv.getContext('2d');
+
+    var pk = Math.min(1, 380 / Math.max(d.w, d.h));
+    prevCv.width = Math.max(1, Math.round(d.w * pk));
+    prevCv.height = Math.max(1, Math.round(d.h * pk));
+    prevCtx = prevCv.getContext('2d');
+
+    stage.classList.add('checker');
+    stage.innerHTML = ''; stage.appendChild(animCv); stage.appendChild(maskLayer);
+    preview.innerHTML = ''; preview.appendChild(prevCv);
+    lastAspect = d;
+    layoutStage();
+
+    // фазу сохраняем: иначе каждое движение ползунка дёргало бы ролик в начало
+    phaseT0 = performance.now() - (rafId ? curPhase : 0) * state.anim.dur * 1000;
+    stopAnim();
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function showEmpty() {
+    lastSVG = ''; lastAspect = null;
+    preview.innerHTML = '<p class="preview-empty">Загрузите картинку,<br>чтобы увидеть превью</p>';
+    stage.classList.remove('checker');
+    stage.style.width = ''; stage.style.height = '';
+    stage.innerHTML = '<p class="stage-empty">Нет результата</p>';
+    stage.appendChild(maskLayer);
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    baseGrid = null;
+    if (state.anim.on) { startAnim(); return; }
+    stopAnim();
+
+    var A = animAt(0);
+    curPhase = 0;
+    var grid = frameGrid(A);
+    if (!grid) { showEmpty(); return; }
+
+    lastSVG = toSVG(grid, A);
+    lastAspect = state.tab === 'texture'
+      ? { w: state.size.w, h: state.size.h }
+      : { w: grid.w, h: grid.h };
+
+    var fluidSVG = fluid(lastSVG);
+    preview.innerHTML = fluidSVG;
+    stage.classList.add('checker');
+    stage.innerHTML = fluidSVG;
+    stage.appendChild(maskLayer);
+    layoutStage();
+  }
+
+  window.addEventListener('resize', layoutStage);
+
+  /* ---------- bindings ---------- */
+  function slider(id, apply, fmtOut) {
+    var el = document.getElementById(id), out = document.getElementById(id + '-v');
+    el.addEventListener('input', function () {
+      var v = +el.value;
+      apply(v);
+      out.textContent = fmtOut ? fmtOut(v) : v;
+      render();
+    });
+  }
+
+  slider('tx-detail', function (v) { state.texture.detail = v; });
+  slider('tx-density', function (v) { state.texture.density = v; }, function (v) { return v + '%'; });
+  slider('im-detail', function (v) { state.image.detail = v; });
+  slider('im-contrast', function (v) { state.image.contrast = v; });
+  slider('im-bright', function (v) { state.image.bright = v; });
+  slider('tt-detail', function (v) { state.text.detail = v; });
+  slider('el-scale', function (v) { state.elScale = v; }, function (v) { return v + '%'; });
+  slider('el-rot', function (v) { state.elRot = v; }, function (v) { return v + '\u00B0'; });
+  slider('code-share', function (v) { state.code.share = v; }, function (v) { return v + '%'; });
+  slider('code-size', function (v) { state.code.size = v; }, function (v) { return v + '%'; });
+
+  /* ---------- поля символов ---------- */
+  var glyphWrap = document.getElementById('glyphs');
+  var glyphCount = document.getElementById('code-count');
+
+  function syncGlyphs() {
+    state.code.glyphs = [].map.call(glyphWrap.children, function (x) { return x.value; })
+      .filter(function (v) { return v !== ''; });
+    glyphCount.textContent = state.code.glyphs.length + ' / 10';
+  }
+
+  for (var gi = 0; gi < 10; gi++) {
+    var inp = document.createElement('input');
+    inp.type = 'text';
+    inp.maxLength = 1;
+    inp.value = state.code.glyphs[gi] || '';
+    if (inp.value) inp.classList.add('is-filled');
+    glyphWrap.appendChild(inp);
+  }
+  syncGlyphs();
+
+  glyphWrap.addEventListener('input', function (e) {
+    var el = e.target;
+    el.value = el.value.slice(-1);            // ровно один символ в поле
+    el.classList.toggle('is-filled', !!el.value);
+    if (el.value && el.nextElementSibling) el.nextElementSibling.focus();
+    syncGlyphs();
+    render();
+  });
+
+  /* ---------- шрифт кода ---------- */
+  var fontInput = document.getElementById('code-font');
+  var fontState = document.getElementById('font-state');
+
+  // Сравниваем метрики с заведомо другими фолбэками: если ширина совпала
+  // с обоими — шрифт не установлен и браузер молча подставил свой.
+  function fontAvailable(name) {
+    if (!name) return false;
+    var ctx = document.createElement('canvas').getContext('2d');
+    var probe = 'MWmwi0123456789#@/';
+    function width(stack) { ctx.font = '72px ' + stack; return ctx.measureText(probe).width; }
+    var safe = name.replace(/['"<>&]/g, '');
+    return width('"' + safe + '", monospace') !== width('monospace') ||
+           width('"' + safe + '", serif') !== width('serif');
+  }
+
+  function checkFont() {
+    var ok = fontAvailable(fontInput.value);
+    fontState.textContent = fontInput.value.trim() && !ok ? 'не найден' : '';
+    fontState.style.color = '#C0392B';
+  }
+
+  fontInput.addEventListener('input', function () {
+    state.code.font = fontInput.value;
+    glyphCache = {}; glyphP2DCache = {};
+    checkFont();
+    render();
+  });
+  checkFont();
+
+  document.getElementById('load-fonts').addEventListener('click', function () {
+    if (!window.queryLocalFonts) {
+      alert('Браузер не даёт доступ к списку локальных шрифтов.\nВпишите название вручную — оно всё равно будет применено.');
+      return;
+    }
+    window.queryLocalFonts().then(function (fonts) {
+      var list = document.getElementById('font-list'), seen = {};
+      list.innerHTML = '';
+      fonts.forEach(function (f) {
+        if (seen[f.family]) return;
+        seen[f.family] = 1;
+        var o = document.createElement('option');
+        o.value = f.family;
+        list.appendChild(o);
+      });
+      this.textContent = 'Шрифтов найдено: ' + Object.keys(seen).length;
+      this.classList.add('is-loaded');
+    }.bind(this)).catch(function () {
+      alert('Доступ к шрифтам не разрешён. Впишите название вручную.');
+    });
+  });
+
+  document.querySelectorAll('[data-clust]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      b.parentElement.querySelectorAll('button').forEach(function (x) { x.classList.remove('is-on'); });
+      b.classList.add('is-on');
+      state.code.clustered = +b.dataset.clust;
+      render();
+    });
+  });
+
+  var MASK_HINT = {
+    code: 'Проведите мышью по большому превью. В закрашенном символы не появятся — там останутся только элементы.',
+    all: 'Проведите мышью по большому превью. В закрашенном не будет вообще ничего — ни элементов, ни символов.'
+  };
+  segGroup('mask-pick', function (v) {
+    state.mask.layer = v;
+    document.getElementById('mask-body').classList.toggle('hidden', v === 'off');
+    if (v !== 'off') document.getElementById('mask-hint').textContent = MASK_HINT[v];
+    syncMaskLayer();
+  });
+  segGroup('mask-tool', function (v) { state.mask.tool = v; syncMaskLayer(); });
+  // Пока тянут ползунок, курсор не над кадром — показываем кисть по центру,
+  // иначе размер в процентах приходится подбирать вслепую.
+  var sizeEl = document.getElementById('mask-size');
+  slider('mask-size', function (v) {
+    state.mask.size = v;
+    if (!maskDown) maskHover = { x: maskLayer.width / 2, y: maskLayer.height / 2 };
+    syncMaskLayer();
+  }, function (v) { return v + '%'; });
+  sizeEl.addEventListener('change', function () { maskHover = null; syncMaskLayer(); });
+  sizeEl.addEventListener('blur', function () { maskHover = null; syncMaskLayer(); });
+  document.getElementById('mask-clear').addEventListener('click', function () {
+    var m = masks[state.mask.layer];
+    if (!m) return;
+    m.ctx.clearRect(0, 0, m.cv.width, m.cv.height);
+    m.bits = null; m.any = false; maskVer++;
+    syncMaskLayer();
+    render();
+  });
+
+  document.querySelectorAll('[data-code]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      b.parentElement.querySelectorAll('button').forEach(function (x) { x.classList.remove('is-on'); });
+      b.classList.add('is-on');
+      state.code.on = +b.dataset.code;
+      document.getElementById('code-body').classList.toggle('hidden', !state.code.on);
+      render();
+    });
+  });
+
+  function sizeInput(id, key) {
+    document.getElementById(id).addEventListener('input', function (e) {
+      var v = parseInt(e.target.value, 10);
+      if (!v || v < 16) return;
+      state.size[key] = Math.min(4000, v);
+      render();
+    });
+  }
+  sizeInput('tx-w', 'w');
+  sizeInput('tx-h', 'h');
+
+  document.querySelectorAll('.tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('is-active'); });
+      tab.classList.add('is-active');
+      state.tab = tab.dataset.tab;
+      document.querySelectorAll('.panel').forEach(function (p) {
+        p.classList.toggle('hidden', p.dataset.panel !== state.tab);
+      });
+      // рандомизация имеет смысл только для процедурной текстуры
+      document.getElementById('reroll').classList.toggle('hidden', state.tab !== 'texture');
+      render();
+    });
+  });
+
+  function segGroup(id, apply) {
+    var group = document.getElementById(id);
+    group.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      group.querySelectorAll('button').forEach(function (x) { x.classList.remove('is-on'); });
+      b.classList.add('is-on');
+      apply(b.dataset.v);
+      render();
+    });
+  }
+  segGroup('shape', function (v) { state.shape = v; });
+  segGroup('im-style', function (v) { state.image.style = v; });
+
+  segGroup('ed-on', function (v) {
+    state.edge.on = +v;
+    document.getElementById('ed-body').classList.toggle('hidden', !state.edge.on);
+    syncHint();
+  });
+  segGroup('ed-photo', function (v) { state.edge.photo = +v; syncHint(); });
+  segGroup('ed-pattern', function (v) { state.edge.pattern = +v; });
+  slider('ed-levels', function (v) { state.edge.levels = v; });
+  slider('ed-share', function (v) { state.edge.share = v; }, function (v) { return v + '%'; });
+  slider('ed-width', function (v) { state.edge.width = v; });
+  slider('ed-step', function (v) { state.edge.step = v; });
+  slider('ed-dash', function (v) { state.edge.dash = v; }, function (v) { return v + '%'; });
+  document.getElementById('c-ed').addEventListener('input', function (e) {
+    state.edge.color = e.target.value; render();
+  });
+
+  document.querySelectorAll('[data-inv]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      b.parentElement.querySelectorAll('button').forEach(function (x) { x.classList.remove('is-on'); });
+      b.classList.add('is-on');
+      var v = +b.dataset.inv;
+      if (b.dataset.for === 'im') state.image.invert = v; else state.text.invert = v;
+      render();
+    });
+  });
+
+  document.getElementById('c-fg').addEventListener('input', function (e) { state.fg = e.target.value; render(); });
+  document.getElementById('tt-value').addEventListener('input', function (e) { state.text.value = e.target.value; render(); });
+  document.getElementById('tt-font').addEventListener('change', function (e) { state.text.font = e.target.value; render(); });
+
+  function markLoaded(dropId, name) {
+    var drop = document.getElementById(dropId);
+    drop.classList.add('is-loaded');
+    drop.childNodes[0].nodeValue = name;
+  }
+
+  document.getElementById('im-file').addEventListener('change', function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        state.image.img = img;
+        state.image.url = fr.result;
+        state.image.ver++;              // ключ кэша контура
+        markLoaded('im-drop', f.name);
+        syncHint(); render();
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(f);   // не objectURL: снимок под контуром вшивается в SVG
+  });
+
+  /* ---------- кастомный SVG-элемент ---------- */
+  function parseCustomSVG(txt) {
+    var doc = new DOMParser().parseFromString(txt, 'image/svg+xml');
+    if (doc.querySelector('parsererror')) return null;
+    var svg = doc.querySelector('svg');
+    if (!svg) return null;
+
+    // цвет задаём снаружи — убираем собственные заливки и обводки
+    svg.querySelectorAll('*').forEach(function (el) {
+      ['fill', 'stroke'].forEach(function (attr) {
+        var v = el.getAttribute(attr);
+        if (v && v !== 'none') el.removeAttribute(attr);
+      });
+      if (el.style) { el.style.fill = ''; el.style.stroke = ''; }
+    });
+
+    var vb = svg.getAttribute('viewBox');
+    if (!vb) {
+      var w = parseFloat(svg.getAttribute('width')) || 100;
+      var h = parseFloat(svg.getAttribute('height')) || 100;
+      vb = '0 0 ' + w + ' ' + h;
+    }
+    var content = svg.innerHTML.trim();
+    if (!content) return null;
+    var out = { vb: vb, content: content, img: null, tintCv: null, tint: '' };
+    // Для canvas-рендера нужен растр: разобрать произвольную разметку в Path2D
+    // нельзя, поэтому фигуру один раз запекаем в картинку.
+    var src = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb +
+      '" width="512" height="512" preserveAspectRatio="none"><g fill="#000">' +
+      content + '</g></svg>';
+    var im = new Image();
+    im.onload = function () { out.img = im; if (state.anim.on) render(); };
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
+    return out;
+  }
+
+  document.getElementById('svg-file').addEventListener('change', function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    f.text().then(function (txt) {
+      var parsed = parseCustomSVG(txt);
+      if (!parsed) { alert('Не удалось прочитать SVG'); return; }
+      state.custom = parsed;
+      state.shape = 'custom';
+      document.querySelectorAll('#shape button').forEach(function (x) {
+        x.classList.toggle('is-on', x.dataset.v === 'custom');
+      });
+      markLoaded('svg-drop', f.name);
+      render();
+    });
+  });
+
+  document.getElementById('reroll').addEventListener('click', function () {
+    state.seed = (Math.random() * 1e9) | 0;
+    noiseCache = {}; normCache = {};   // поля привязаны к сиду, старые не нужны
+    render();
+  });
+
+  function saveBlob(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+
+  document.getElementById('download').addEventListener('click', function () {
+    var svg = currentSVG();
+    if (!svg) return;
+    saveBlob(new Blob([svg], { type: 'image/svg+xml' }), 'xrpl-pixel-' + state.tab + '.svg');
+  });
+
+  /* ---------- анимация: настройки ---------- */
+  document.querySelectorAll('[data-anim]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      b.parentElement.querySelectorAll('button').forEach(function (x) { x.classList.remove('is-on'); });
+      b.classList.add('is-on');
+      state.anim.on = +b.dataset.anim;
+      document.getElementById('anim-body').classList.toggle('hidden', !state.anim.on);
+      exportBtn.disabled = !state.anim.on;
+      render();
+    });
+  });
+
+  document.getElementById('anim-modes').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var on = !b.classList.contains('is-on');
+    b.classList.toggle('is-on', on);
+    state.anim.modes[b.dataset.m] = on ? 1 : 0;
+    if (!state.anim.on) return;
+    render();
+  });
+
+  slider('an-speed', function (v) { state.anim.speed = v; });
+  slider('an-scr', function (v) { state.anim.scrSpeed = v; });
+  slider('an-amp', function (v) { state.anim.amp = v; }, function (v) { return v + '%'; });
+  slider('an-dur', function (v) { state.anim.dur = v; }, function (v) { return v + ' с'; });
+  segGroup('an-fps', function (v) { state.anim.fps = +v; });
+  segGroup('an-loop', function (v) { state.anim.loop = v; });
+
+  /* ---------- фон ---------- */
+  document.getElementById('bg-modes').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    this.querySelectorAll('button').forEach(function (x) { x.classList.remove('is-on'); });
+    b.classList.add('is-on');
+    state.bg.mode = b.dataset.bg;
+    syncHint();
+    render();
+  });
+
+  document.getElementById('c-bg').addEventListener('input', function (e) {
+    state.bg.color = e.target.value;
+    if (state.bg.mode !== 'custom') { pickBgMode('custom'); syncHint(); }
+    render();
+  });
+
+  function pickBgMode(mode) {
+    state.bg.mode = mode;
+    document.querySelectorAll('#bg-modes button').forEach(function (x) {
+      x.classList.toggle('is-on', x.dataset.bg === mode);
+    });
+  }
+
+  document.getElementById('bg-file').addEventListener('change', function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        state.bg.img = img;
+        state.bg.url = fr.result;
+        markLoaded('bg-drop', f.name);
+        pickBgMode('image');
+        syncHint();
+        render();
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(f);       // не objectURL: скачанный SVG должен быть самодостаточным
+  });
+
+  segGroup('bg-fit', function (v) { state.bg.fit = v; });
+
+  /* ---------- экспорт видео ---------- */
+  var exportBtn = document.getElementById('export-video');
+  var fmtSel = document.getElementById('ex-fmt');
+  var exHint = document.getElementById('ex-hint');
+
+  var MIME = {
+    'webm-alpha': 'video/webm;codecs=vp8',
+    'webm-vp9': 'video/webm;codecs=vp9',
+    'webm-vp8': 'video/webm;codecs=vp8',
+    'mp4': 'video/mp4;codecs=avc1.42E01E'
+  };
+  var HINTS = {
+    'webm-alpha': 'Прозрачность внутри самого видео. Понимают After Effects, Premiere, веб. Поставьте фон «Прозрачный».',
+    'webm-vp9': 'Лучшая картинка при том же весе, но без прозрачности — фон будет залит выбранным цветом.',
+    'webm-vp8': 'То же, что VP9, но переваривают даже старые программы.',
+    'mp4': 'Для Instagram, TikTok и презентаций. Прозрачности нет.'
+  };
+  var TAB_WARN = ' Видео пишется в реальном времени — не переключайте вкладку, пока идёт запись.';
+  var CHROMA_WARN = ' Хромакей по зелёному на мелких знаках даёт грязную кайму: у сглаженных краёв цвет смешивается с фоном. Для чистого выреза лучше белый или чёрный фон и ключ по яркости.';
+
+  function syncHint() {
+    var f = state.exp.fmt;
+    var txt = HINTS[f] || '';
+    var m = MIME[f];
+    if (m && window.MediaRecorder && !MediaRecorder.isTypeSupported(m)) {
+      txt = 'Этот формат браузер не поддерживает — выберите другой.';
+    } else if (f !== 'webm-alpha') {
+      if (!bgOpaque()) {
+        txt += state.bg.mode === 'image'
+          ? ' Картинка фона ещё не загружена — фон пока прозрачный, и чёрные элементы на нём пропадут.'
+          : ' Сейчас фон прозрачный — в этом формате он станет непрозрачным, и чёрные элементы на нём пропадут. Выберите цвет фона.';
+      } else if (state.bg.mode === 'custom') {
+        txt += CHROMA_WARN;
+      }
+      txt += TAB_WARN;
+    }
+    if (bgImage() || photoUnder()) {
+      txt += ' Картинка вшивается в SVG целиком, поэтому файл будет тяжёлым.';
+    }
+    exHint.textContent = txt;
+  }
+  fmtSel.value = state.exp.fmt;
+  fmtSel.addEventListener('change', function () { state.exp.fmt = fmtSel.value; syncHint(); });
+  syncHint();
+
+  function busy(on, label) {
+    exportBtn.disabled = on || !state.anim.on;
+    exportBtn.textContent = on ? label : 'Экспорт видео';
+  }
+
+  // Форматы без альфы заливают прозрачный фон чёрным — а элементы тоже чёрные.
+  function bgConflict() {
+    if (bgOpaque()) return false;
+    if (state.exp.fmt === 'webm-alpha') return false;
+    return !confirm('В этом формате прозрачности нет: фон станет непрозрачным, ' +
+      'и чёрные элементы на нём пропадут.\n\nВыберите белый, чёрный или свой цвет фона — ' +
+      'либо формат WebM с альфа-каналом.\n\nВсё равно продолжить?');
+  }
+
+  function exportVideo() {
+    var mime = MIME[state.exp.fmt];
+    if (!window.MediaRecorder || !MediaRecorder.isTypeSupported(mime)) {
+      alert('Браузер не умеет писать этот формат. Выберите другой.');
+      return;
+    }
+    if (bgConflict()) return;
+    var d = exportSize();
+    if (!d) return;
+
+    var cv = document.createElement('canvas');
+    cv.width = d.w; cv.height = d.h;
+    var ctx = cv.getContext('2d');
+    var fps = state.anim.fps, durMs = state.anim.dur * 1000;
+
+    // MediaRecorder ставит кадрам метки по настоящим часам, а не по заданному
+    // fps. Поэтому пишем строго в реальном времени: captureStream(fps) сам
+    // забирает кадры, а фаза берётся из прошедшего времени. Если машина не
+    // успеет — повторится кадр, но длительность ролика останется верной.
+    var stream = cv.captureStream(fps);
+    var rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 14e6 });
+    var chunks = [];
+    rec.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+    rec.onstop = function () {
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      busy(false);
+      if (wasPlaying) startAnim();
+      var ext = state.exp.fmt === 'mp4' ? 'mp4' : 'webm';
+      saveBlob(new Blob(chunks, { type: mime.split(';')[0] }), 'xrpl-pixel-' + state.tab + '.' + ext);
+    };
+
+    var wasPlaying = !!rafId;
+    stopAnim();                       // превью на экране отнимает то же время
+    paintFrame(ctx, d.w, d.h, 0);
+    rec.start();
+    busy(true, 'Запись 0%');
+
+    // Таймер, а не requestAnimationFrame: в фоновой вкладке rAF не тикает
+    // вообще, и запись встала бы намертво.
+    var t0 = performance.now(), frameMs = 1000 / fps;
+    (function step() {
+      var el = performance.now() - t0;
+      if (el >= durMs) {
+        // Длительность ролика = метка последнего снятого кадра, а поток снимает
+        // холст только когда тот изменился. Без явного финального кадра хвост
+        // анимации просто отрезается.
+        paintFrame(ctx, d.w, d.h, 0.9999);
+        setTimeout(function () { rec.stop(); }, frameMs + 60);
+        return;
+      }
+      paintFrame(ctx, d.w, d.h, el / durMs);
+      busy(true, 'Запись ' + Math.round(el / durMs * 100) + '%');
+      setTimeout(step, Math.max(0, frameMs - (performance.now() - t0 - el)));
+    })();
+  }
+
+  exportBtn.addEventListener('click', function () {
+    if (exportBtn.disabled) return;
+    exportVideo();
+  });
+
+  render();
+})();
+</script>
+
+</body>
+</html>
