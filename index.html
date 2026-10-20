@@ -2384,6 +2384,28 @@
     return Math.max(1, Math.floor(k));
   }
 
+  /* Потолок кодека. Замерено в Chrome 152: H.264 пишет 4096x2304 и 2048x4608,
+     но отказывается от 4800x1896 и 8192x1024 — EncodingError «конфигурация не
+     поддерживается». То есть дело и в стороне, и в площади кадра. VP8/VP9 таких
+     ограничений не показывают.
+
+     Коварство в том, что MediaRecorder.isTypeSupported('video/mp4;...') при этом
+     возвращает true, поэтому проверка формата проходит, запись стартует и молча
+     отдаёт пустой файл. Поэтому кадр для записи ужимаем заранее.              */
+  function fmtLimit(fmt) {
+    // H.264 в Chrome идёт через аппаратный кодировщик и берёт кадр до 4096x2304;
+    // VP8/VP9 кодируются программно, в реальном времени не успевают и выше ~4 Мпикс
+    // отдают пустой файл — причём без единой ошибки, поэтому верить им нельзя.
+    return fmt === 'mp4' ? { side: 4096, px: 9.0e6 } : { side: 4096, px: 4.2e6 };
+  }
+  function fitCodec(d, fmt) {
+    var L = fmtLimit(fmt);
+    var k = Math.min(1, L.side / Math.max(d.w, d.h), Math.sqrt(L.px / (d.w * d.h)));
+    if (k >= 1) return { w: d.w, h: d.h, k: 1 };
+    // кодеки требуют чётные стороны
+    return { w: Math.max(2, Math.floor(d.w * k) & ~1), h: Math.max(2, Math.floor(d.h * k) & ~1), k: k };
+  }
+
   function exportSize() {
     if (state.tab === 'texture') return { w: state.size.w, h: state.size.h };
     var g = frameGrid(animAt(0));
@@ -3088,6 +3110,21 @@
     if (bgImage() || photoUnder() || revOn() || overOn()) {
       txt += ' Картинка вшивается в SVG целиком, поэтому файл будет тяжёлым.';
     }
+    // Честно говорим, каким кадр уйдёт в файл: для MP4 он может оказаться мельче
+    // превью, потому что H.264 не берёт крупные кадры.
+    var es = exportSize();
+    if (es) {
+      var ft = fitCodec(es, f);
+      txt += ' Кадр видео: ' + ft.w + '\u00D7' + ft.h + ' px';
+      txt += ft.k < 1 ? ' — ужат с ' + es.w + '\u00D7' + es.h + ', крупнее этот кодек не берёт.' : '.';
+      /* VP8 кодируется программно и на плотном патерне не успевает: замерено, что
+         с «Детализации» около 200 он отдаёт файл в десятки килобайт вместо
+         мегабайтов, то есть пустой — и не сообщает об этом никак. */
+      if ((f === 'webm-vp8' || f === 'webm-alpha') && state.image.detail > 200 && state.tab === 'image') {
+        txt += ' ВНИМАНИЕ: VP8 на такой детализации не вытягивает — файл выйдет' +
+          ' почти пустым. Берите MP4 или VP9, либо снизьте «Детализацию» до 200.';
+      }
+    }
     exHint.textContent = txt;
   }
   fmtSel.value = state.exp.fmt;
@@ -3121,8 +3158,9 @@
     var d = exportSize();
     if (!d) return;
 
+    var fit = fitCodec(d, state.exp.fmt);
     var cv = document.createElement('canvas');
-    cv.width = d.w; cv.height = d.h;
+    cv.width = fit.w; cv.height = fit.h;
     var ctx = cv.getContext('2d');
     var fps = state.anim.fps, durMs = clipSecs() * 1000;
     var pIn = state.clip.in, pSpan = clipSpan();
@@ -3135,17 +3173,29 @@
     var rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 14e6 });
     var chunks = [];
     rec.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+    // Без этого отказ кодировщика приходил молча: файл просто не появлялся.
+    var recErr = null;
+    rec.onerror = function (e) {
+      recErr = (e.error && (e.error.name + ': ' + e.error.message)) || 'ошибка записи';
+    };
     rec.onstop = function () {
       stream.getTracks().forEach(function (t) { t.stop(); });
       busy(false);
       if (wasPlaying) startAnim();
+      var total = chunks.reduce(function (n, b) { return n + b.size; }, 0);
+      if (recErr || !total) {
+        alert('Кодировщик не осилил этот кадр' + (recErr ? ' (' + recErr + ')' : '') +
+          '.\n\nКадр ' + cv.width + '\u00D7' + cv.height + ', формат ' + state.exp.fmt +
+          '.\nСнизьте «Детализацию» или выберите WebM — он берёт кадры заметно крупнее.');
+        return;
+      }
       var ext = state.exp.fmt === 'mp4' ? 'mp4' : 'webm';
       saveBlob(new Blob(chunks, { type: mime.split(';')[0] }), 'xrpl-pixel-' + state.tab + '.' + ext);
     };
 
     var wasPlaying = !!rafId;
     stopAnim();                       // превью на экране отнимает то же время
-    paintFrame(ctx, d.w, d.h, pIn);
+    paintFrame(ctx, cv.width, cv.height, pIn);
     rec.start();
     busy(true, 'Запись 0%');
 
@@ -3159,11 +3209,11 @@
         // холст только когда тот изменился. Без явного финального кадра хвост
         // анимации просто отрезается. Чуть не доводим до самой метки «конец»:
         // при бесшовном цикле кадр ровно на ней совпадает с первым.
-        paintFrame(ctx, d.w, d.h, pIn + pSpan * 0.9999);
+        paintFrame(ctx, cv.width, cv.height, pIn + pSpan * 0.9999);
         setTimeout(function () { rec.stop(); }, frameMs + 60);
         return;
       }
-      paintFrame(ctx, d.w, d.h, pIn + pSpan * (el / durMs));
+      paintFrame(ctx, cv.width, cv.height, pIn + pSpan * (el / durMs));
       busy(true, 'Запись ' + Math.round(el / durMs * 100) + '%');
       setTimeout(step, Math.max(0, frameMs - (performance.now() - t0 - el)));
     })();
