@@ -259,6 +259,35 @@
 
   <div class="body">
 
+    <div class="card">
+      <div class="row">
+        <span class="label">Картинка сверху</span>
+        <div class="seg" style="width:150px" id="ov-on">
+          <button class="is-on" data-v="0" type="button">Нет</button>
+          <button data-v="1" type="button">Да</button>
+        </div>
+      </div>
+      <label class="file-btn" id="ov-drop" style="margin-top:12px">Загрузить PNG<input type="file" id="ov-file" accept="image/png,image/*"></label>
+      <div id="ov-body" class="hidden" style="margin-top:12px">
+        <div class="row">
+          <span class="label">Вписать</span>
+          <div class="seg" style="width:190px" id="ov-fit">
+            <button data-v="cover" type="button">Заполнить</button>
+            <button class="is-on" data-v="contain" type="button">Целиком</button>
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px"><span class="label-caps">Непрозрачность</span><span class="value" id="ov-opacity-v">100%</span></div>
+        <input type="range" id="ov-opacity" min="0" max="100" value="100">
+        <div class="row"><span class="label-caps">Масштаб</span><span class="value" id="ov-scale-v">100%</span></div>
+        <input type="range" id="ov-scale" min="5" max="300" value="100">
+        <div class="row"><span class="label-caps">Сдвиг по X</span><span class="value" id="ov-x-v">0%</span></div>
+        <input type="range" id="ov-x" min="-50" max="50" value="0">
+        <div class="row"><span class="label-caps">Сдвиг по Y</span><span class="value" id="ov-y-v">0%</span></div>
+        <input type="range" id="ov-y" min="-50" max="50" value="0">
+        <p class="hint">Ложится поверх всего: точек, символов и контура. Прозрачность PNG сохраняется, в SVG картинка вшивается целиком.</p>
+      </div>
+    </div>
+
     <div class="preview">
       <div class="preview-inner checker" id="preview"></div>
       <button class="reroll-fab" id="reroll" type="button" title="Сгенерировать заново">
@@ -300,13 +329,13 @@
         </div>
       </div>
       <div class="card">
-        <div class="row"><span class="label-caps">Детализация</span><span class="value" id="im-detail-v">200</span></div>
-        <input type="range" id="im-detail" min="2" max="2000" value="200">
+        <div class="row"><span class="label-caps">Детализация</span><span class="value" id="im-detail-v">476</span></div>
+        <input type="range" id="im-detail" min="2" max="2000" value="476">
         <p class="hint" id="im-detail-hint" style="margin-top:6px"></p>
-        <div class="row"><span class="label-caps">Контраст</span><span class="value" id="im-contrast-v">92</span></div>
-        <input type="range" id="im-contrast" min="-100" max="100" value="92">
-        <div class="row"><span class="label-caps">Яркость</span><span class="value" id="im-bright-v">68</span></div>
-        <input type="range" id="im-bright" min="-100" max="100" value="68">
+        <div class="row"><span class="label-caps">Контраст</span><span class="value" id="im-contrast-v">68</span></div>
+        <input type="range" id="im-contrast" min="-100" max="100" value="68">
+        <div class="row"><span class="label-caps">Яркость</span><span class="value" id="im-bright-v">32</span></div>
+        <input type="range" id="im-bright" min="-100" max="100" value="32">
         <div class="row">
           <span class="label">Инверсия</span>
           <div class="seg" style="width:150px">
@@ -367,8 +396,8 @@
             <button data-v="wipe" type="button">Шторка</button>
             <button data-v="scatter" type="button">Рассыпание</button>
             <button data-v="dissolve" type="button">Растворение</button>
-            <button data-v="bloom" type="button">Наплыв</button>
-            <button class="is-on" data-v="tone" type="button">По тону</button>
+            <button class="is-on" data-v="bloom" type="button">Наплыв</button>
+            <button data-v="tone" type="button">По тону</button>
           </div>
 
           <div class="row" style="margin-top:14px"><span class="label-caps">Прогресс</span><span class="value" id="rv-manual-v">100%</span></div>
@@ -412,8 +441,8 @@
               <button data-v="spring" type="button">Отскок</button>
             </div>
           </div>
-          <div class="row" style="margin-top:12px"><span class="label-caps">Выдержка на точках</span><span class="value" id="rv-dwell-v">92%</span></div>
-          <input type="range" id="rv-dwell" min="0" max="100" value="92">
+          <div class="row" style="margin-top:12px"><span class="label-caps">Переход за</span><span class="value" id="rv-secs-v">1.3 с</span></div>
+          <input type="range" id="rv-secs" min="1" max="200" value="13">
           <div class="row"><span class="label-caps">Такты за ролик</span><span class="value" id="rv-cycles-v">1</span></div>
           <input type="range" id="rv-cycles" min="1" max="4" value="1">
           <p class="hint" id="rv-hint"></p>
@@ -552,14 +581,14 @@
           <button class="is-on" data-m="shuffle" type="button">Шевеление точек</button>
         </div>
 
-        <div class="row"><span class="label-caps">Скорость</span><span class="value" id="an-speed-v">18</span></div>
-        <input type="range" id="an-speed" min="1" max="150" value="18">
+        <div class="row"><span class="label-caps">Скорость</span><span class="value" id="an-speed-v">62</span></div>
+        <input type="range" id="an-speed" min="1" max="150" value="62">
 
-        <div class="row"><span class="label-caps">Скорость символов</span><span class="value" id="an-scr-v">150</span></div>
-        <input type="range" id="an-scr" min="1" max="150" value="150">
+        <div class="row"><span class="label-caps">Скорость символов</span><span class="value" id="an-scr-v">132</span></div>
+        <input type="range" id="an-scr" min="1" max="150" value="132">
 
-        <div class="row"><span class="label-caps">Размах шевеления</span><span class="value" id="an-sh-amp-v">22%</span></div>
-        <input type="range" id="an-sh-amp" min="0" max="100" value="22">
+        <div class="row"><span class="label-caps">Размах шевеления</span><span class="value" id="an-sh-amp-v">50%</span></div>
+        <input type="range" id="an-sh-amp" min="0" max="100" value="50">
         <div class="row"><span class="label-caps">Темп шевеления</span><span class="value" id="an-sh-speed-v">40</span></div>
         <input type="range" id="an-sh-speed" min="1" max="150" value="40">
         <div class="row"><span class="label-caps">Амплитуда</span><span class="value" id="an-amp-v">200%</span></div>
@@ -592,9 +621,9 @@
     <div class="card">
       <div class="row"><span class="label-caps">Фон</span></div>
       <div class="chips" id="bg-modes">
-        <button class="is-on" data-bg="none" type="button">Прозрачный</button>
+        <button data-bg="none" type="button">Прозрачный</button>
         <button data-bg="white" type="button">Белый</button>
-        <button data-bg="black" type="button">Чёрный</button>
+        <button class="is-on" data-bg="black" type="button">Чёрный</button>
         <button data-bg="custom" type="button">Свой цвет</button>
         <button data-bg="image" type="button">Своя картинка</button>
       </div>
@@ -652,11 +681,14 @@
       <label class="tp-f">Длина<input id="tp-dur" type="number" min="0.5" max="30" step="0.5" value="8"></label>
       <label class="tp-f">Скорость<input id="tp-speed" type="number" min="0.1" max="8" step="0.1" value="1"></label>
       <label class="tp-f">FPS<input id="tp-fps" type="number" min="5" max="60" step="1" value="30"></label>
+      <label class="tp-f">Переход<input id="tp-rev" type="number" min="0.1" max="20" step="0.1" value="1.3"></label>
       <label class="tp-f">Формат<select id="tp-fmt"></select></label>
     </div>
+    <p class="tp-note" id="tp-note"></p>
     <div class="tp-row">
-      <p class="tp-note" id="tp-note"></p>
       <span class="tp-spacer"></span>
+      <label class="tp-btn" id="tp-load" style="display:inline-flex;align-items:center;cursor:pointer">Загрузить настройки<input type="file" id="tp-conf-file" accept="application/json,.json" hidden></label>
+      <button class="tp-btn" id="tp-save" type="button">Сохранить настройки</button>
       <button class="tp-btn" id="tp-svg" type="button">Кадр в SVG</button>
       <button class="tp-btn primary" id="tp-export" type="button">Скачать видео</button>
     </div>
@@ -684,7 +716,7 @@
     seed: 1337,
     size: { w: 1080, h: 1350 },
     texture: { detail: 50, density: 62 },
-    image: { detail: 200, style: 'retro', contrast: 92, bright: 68, invert: 0, img: null, url: '', ver: 0 },
+    image: { detail: 476, style: 'retro', contrast: 68, bright: 32, invert: 0, img: null, url: '', ver: 0 },
     edge: {
       on: 0, levels: 3, share: 65, width: 4, step: 18, dash: 25,
       color: '#FFFFFF', photo: 1, pattern: 1
@@ -697,17 +729,19 @@
     anim: {
       on: 1,
       modes: { wave: 0, scramble: 0, codedrift: 0, dashrun: 0, shuffle: 1 },
-      speed: 18, scrSpeed: 150, amp: 200, dur: 8, fps: 30, loop: 'seamless',
-      shAmp: 22, shSpeed: 40
+      speed: 62, scrSpeed: 132, amp: 200, dur: 8, fps: 30, loop: 'seamless',
+      shAmp: 50, shSpeed: 40
     },
     grad: { on: 1, ang: 103, c1: '#3C6850', c2: '#3B5F5B', c3: '#5C4980' },
     rev: {
-      on: 1, variant: 'tone', manual: 100, curve: 'smooth',
+      on: 1, variant: 'bloom', manual: 100, curve: 'smooth',
       ang: 180, soft: 18, tilt: 0, jag: 20, grain: 50, drift: 45, dir: 0,
-      dwell: 92, cycles: 1
+      secs: 1.3, cycles: 1
     },
     mask: { layer: 'off', tool: 'paint', size: 18 },
-    bg: { mode: 'none', color: '#00B140', img: null, url: '', fit: 'cover' },
+    bg: { mode: 'black', color: '#00B140', img: null, url: '', fit: 'cover' },
+    // накладка поверх всех слоёв: лого, подпись, рамка — всё, что кладётся сверху
+    over: { on: 0, img: null, url: '', fit: 'contain', opacity: 100, scale: 100, x: 0, y: 0 },
     // clip — монтажные границы ролика: in/out в долях цикла, speed — множитель темпа
     clip: { in: 0, out: 1, speed: 1 },
     exp: { fmt: 'webm-alpha' }
@@ -814,13 +848,7 @@
       A.shAmp = state.anim.shAmp / 100 * 0.45 * sh.m;   // максимум — 0.45 ячейки
       A.shK = sh.k;
     }
-    if (revOn()) {
-      // «Бесшовный» — туда-обратно: снимок → точки → снимок. Односторонний
-      // переход бесшовным быть не может, кадр фазы 1 не бывает одновременно
-      // полем точек и резким снимком; для него есть «Линейный».
-      var rk = state.rev.cycles | 0, gq = 1 + state.rev.dwell / 100 * 3;
-      A.rq = Math.min(1, (seam ? there(1, 1, 2 * Math.PI * ph * rk) : ph * rk) * gq);
-    }
+    if (revOn()) A.rq = revProgress(ph, seam);
     if (m.codedrift) {
       // Поле кучности сэмплится уже в единицах шума — смещение тоже в них.
       if (seam) { A.cdx = 1.6 * a * mm * Math.cos(ang); A.cdy = 1.6 * a * mm * Math.sin(ang); }
@@ -1232,6 +1260,43 @@
   // размер кадра.
   function patternOn() { return !(edgeOn() && !state.edge.pattern); }
 
+  /* ---------- накладка поверх всего ----------
+     Кладётся последней, уже после точек, знаков и контура. Вписывание считаем
+     одинаково для холста и для SVG, иначе превью и файл разъедутся.           */
+  function overOn() { return !!state.over.on && !!state.over.img; }
+
+  function overBox(W, H) {
+    var im = state.over.img, O = state.over;
+    var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+    var base = O.fit === 'cover' ? Math.max(W / iw, H / ih) : Math.min(W / iw, H / ih);
+    var k = base * O.scale / 100;
+    var w = iw * k, h = ih * k;
+    return { x: (W - w) / 2 + W * O.x / 100, y: (H - h) / 2 + H * O.y / 100, w: w, h: h };
+  }
+
+  function drawOver(ctx, W, H) {
+    if (!overOn()) return;
+    var b = overBox(W, H), a = state.over.opacity / 100;
+    if (a <= 0) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = a;
+    ctx.drawImage(state.over.img, b.x, b.y, b.w, b.h);
+    ctx.globalAlpha = 1;
+  }
+
+  // В SVG работаем в единицах viewBox, то есть в ячейках сетки.
+  function overSVG(gw, gh) {
+    if (!overOn() || !state.over.url) return '';
+    var a = state.over.opacity / 100;
+    if (a <= 0) return '';
+    var b = overBox(gw, gh);
+    return '<image href="' + state.over.url + '" x="' + fmt(b.x) + '" y="' + fmt(b.y) +
+      '" width="' + fmt(b.w) + '" height="' + fmt(b.h) + '"' +
+      (a < 0.999 ? ' opacity="' + fmt(a) + '"' : '') +
+      ' preserveAspectRatio="none"/>';
+  }
+
   function edgeSVG(gw, gh, A) {
     if (!edgeOn()) return '';
     var paths = edgePaths();
@@ -1462,6 +1527,34 @@
      t=1. Это и есть доказательство стыка: кадр фазы 1 совпадает с кадром фазы 0. */
   /* Фазы шевеления — таблица на 1024 позиции. Иначе на полутора миллионах ячеек
      пришлось бы считать по два синуса на точку в каждом кадре.                */
+  /* Прогресс перехода — трапеция: подъём за заданное время, плато на точках,
+     спуск обратно. Прежде это было произведение there() на множитель «Выдержки»,
+     где скорость и пауза были склеены — задать «переход за 1.2 с» было нельзя.
+     Теперь подъём задаётся прямо в секундах, а паузой становится остаток.
+
+     Концы точные: при ph = 0 и ph = 1 подъём равен нулю, поэтому кадр фазы 1
+     совпадает с кадром фазы 0 и бесшовность сохраняется.                      */
+  function revEase(u) { return u <= 0 ? 0 : u >= 1 ? 1 : (1 - Math.cos(Math.PI * u)) / 2; }
+
+  // Доля цикла, которую занимает подъём. В «Бесшовном» подъём и спуск должны
+  // уместиться вдвоём, поэтому потолок — половина.
+  function revRise(seam) {
+    var rk = Math.max(1, state.rev.cycles | 0);
+    var r = state.rev.secs * rk / Math.max(0.001, clipSecs());
+    var cap = seam ? 0.5 : 1;
+    return Math.max(0.01, Math.min(cap, r));
+  }
+
+  function revProgress(ph, seam) {
+    var rk = Math.max(1, state.rev.cycles | 0);
+    var lp = (ph * rk) % 1;            // при целом rk на стыке даёт ровно 0
+    var r = revRise(seam);
+    if (!seam) return lp <= r ? revEase(lp / r) : 1;
+    if (lp <= r) return revEase(lp / r);
+    if (lp >= 1 - r) return revEase((1 - lp) / r);
+    return 1;
+  }
+
   var SH_N = 1024, shCos = new Float32Array(SH_N), shSin = new Float32Array(SH_N);
   function shTable(A) {
     var base = 2 * Math.PI * A.ph * A.shK;
@@ -1907,7 +2000,7 @@
     return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ' +
       'viewBox="0 0 ' + w + ' ' + h + '" ' +
       'width="' + outW + '" height="' + outH + '">' + bgTag + photoTag +
-      bandGroups(parts, texts, bandsUsed, k) + edgeSVG(w, h, A) + '</svg>';
+      bandGroups(parts, texts, bandsUsed, k) + edgeSVG(w, h, A) + overSVG(w, h) + '</svg>';
   }
 
   // Одна группа заливки на полосу градиента; при выключенном градиенте полоса
@@ -2191,7 +2284,7 @@
     ctx.setTransform(W / w, 0, 0, H / h, 0, 0);
     ctx.fillStyle = gradOn() ? canvasGrad(ctx, w, h) : state.fg;
 
-    if (!patternOn()) { drawEdge(ctx, W, H, A); return; }
+    if (!patternOn()) { drawEdge(ctx, W, H, A); drawOver(ctx, W, H); return; }
     if (A.shAmp) shTable(A);
     var code = codeMap(cells, w, A);
     var glyphCell = state.code.size / 100;
@@ -2269,6 +2362,7 @@
     // evenodd: «дырки» знаков вычитаются независимо от направления обхода
     if (hasGlyph) ctx.fill(glyphs, 'evenodd');
     drawEdge(ctx, W, H, A);
+    drawOver(ctx, W, H);
   }
 
   /* ---------- кадр ---------- */
@@ -2495,6 +2589,15 @@
   }
   syncGlyphs();
 
+  // Пресет возвращает и набор символов: поля заполняются из state, не наоборот.
+  window.__renderGlyphs = function () {
+    [].forEach.call(glyphWrap.children, function (x, i) {
+      x.value = state.code.glyphs[i] || '';
+      x.classList.toggle('is-filled', !!x.value);
+    });
+    glyphCount.textContent = state.code.glyphs.length + ' / 10';
+  };
+
   glyphWrap.addEventListener('input', function (e) {
     var el = e.target;
     el.value = el.value.slice(-1);            // ровно один символ в поле
@@ -2691,7 +2794,14 @@
   slider('rv-drift', function (v) { state.rev.drift = v; }, function (v) { return v + '%'; });
   slider('rv-tilt', function (v) { state.rev.tilt = v; }, function (v) { return v + '%'; });
   slider('rv-grain', function (v) { state.rev.grain = v; });
-  slider('rv-dwell', function (v) { state.rev.dwell = v; }, function (v) { return v + '%'; });
+  // Ползунок в десятых долях секунды: шаг 0.1 с достаточно мелкий, а целое
+  // значение не ломает совместимость с общим хелпером slider().
+  slider('rv-secs', function (v) {
+    state.rev.secs = v / 10;
+    var f = document.getElementById('tp-rev');
+    if (f) f.value = state.rev.secs;
+    if (window.__tpSync) window.__tpSync();
+  }, function (v) { return (v / 10).toFixed(1) + ' с'; });
   slider('rv-cycles', function (v) { state.rev.cycles = v; });
   syncRevUI();
 
@@ -2907,6 +3017,38 @@
 
   segGroup('bg-fit', function (v) { state.bg.fit = v; });
 
+  /* ---------- картинка сверху ---------- */
+  segGroup('ov-on', function (v) {
+    state.over.on = +v;
+    document.getElementById('ov-body').classList.toggle('hidden', !state.over.on);
+    syncHint();
+  });
+  segGroup('ov-fit', function (v) { state.over.fit = v; });
+  slider('ov-opacity', function (v) { state.over.opacity = v; }, function (v) { return v + '%'; });
+  slider('ov-scale', function (v) { state.over.scale = v; }, function (v) { return v + '%'; });
+  slider('ov-x', function (v) { state.over.x = v; }, function (v) { return v + '%'; });
+  slider('ov-y', function (v) { state.over.y = v; }, function (v) { return v + '%'; });
+  document.getElementById('ov-file').addEventListener('change', function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        state.over.img = img; state.over.url = fr.result;
+        markLoaded('ov-drop', f.name);
+        // загрузили — значит хотим видеть: включаем сами, чтобы не искать тумблер
+        if (!state.over.on) {
+          var b = document.querySelector('#ov-on button[data-v="1"]');
+          if (b) { b.click(); return; }
+        }
+        syncHint(); render();
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(f);   // не objectURL: накладка вшивается в скачанный SVG
+  });
+
   /* ---------- экспорт видео ---------- */
   var exportBtn = document.getElementById('export-video');
   var fmtSel = document.getElementById('ex-fmt');
@@ -2943,7 +3085,7 @@
       }
       txt += TAB_WARN;
     }
-    if (bgImage() || photoUnder() || revOn()) {
+    if (bgImage() || photoUnder() || revOn() || overOn()) {
       txt += ' Картинка вшивается в SVG целиком, поэтому файл будет тяжёлым.';
     }
     exHint.textContent = txt;
@@ -3064,10 +3206,22 @@
     document.getElementById('tp-dur').value = state.anim.dur;
     document.getElementById('tp-speed').value = state.clip.speed;
     document.getElementById('tp-fps').value = state.anim.fps;
+    document.getElementById('tp-rev').value = state.rev.secs;
     tpIcon.setAttribute('d', rafId ? ICON_PAUSE : ICON_PLAY);
     var cl = state.clip;
     var note = 'Запишется участок ' + Math.round(cl.in * 100) + '–' + Math.round(cl.out * 100) +
       '% цикла, это ' + clipSecs().toFixed(1) + ' с при скорости ' + cl.speed + '×.';
+    if (revOn()) {
+      var seamNow = state.anim.loop === 'seamless';
+      var rise = revRise(seamNow) * clipSecs() / Math.max(1, state.rev.cycles | 0);
+      var hold = clipSecs() / Math.max(1, state.rev.cycles | 0) - rise * (seamNow ? 2 : 1);
+      note += ' Переход ' + rise.toFixed(1) + ' с' +
+        (seamNow ? ' туда и столько же обратно' : '') +
+        ', на точках стоит ' + Math.max(0, hold).toFixed(1) + ' с.';
+      if (state.rev.secs > rise + 0.05) {
+        note += ' Дольше не влезает: подъём и спуск должны уместиться в цикл — удлините ролик.';
+      }
+    }
     if (state.anim.loop === 'seamless' && (cl.in > 0.001 || cl.out < 0.999)) {
       note += ' Метки сдвинуты, поэтому стык цикла уже не сойдётся — для бесшовной петли верните их на края.';
     }
@@ -3149,6 +3303,12 @@
   });
   tpNum('tp-speed', function (v) { state.clip.speed = Math.max(0.1, Math.min(8, v)); });
   tpNum('tp-fps', function (v) { state.anim.fps = Math.round(Math.max(5, Math.min(60, v))); });
+  tpNum('tp-rev', function (v) {
+    state.rev.secs = Math.max(0.1, Math.min(20, v));
+    var sl = document.getElementById('rv-secs');
+    sl.value = Math.round(state.rev.secs * 10);
+    document.getElementById('rv-secs-v').textContent = state.rev.secs.toFixed(1) + ' с';
+  });
 
   // Формат дублируем из боковой панели, чтобы не искать его при экспорте.
   Array.prototype.forEach.call(fmtSel.options, function (o) {
@@ -3168,6 +3328,152 @@
     ensureAnim();
     exportVideo();
   });
+  /* ---------- сохранение настроек ----------
+     Файл с настройками — это весь state, кроме загруженных картинок: снимок и
+     фон лежат в нём data-URL'ами на мегабайты, и в пресет им делать нечего.
+     Поэтому после загрузки пресета картинку надо подложить заново; зоны, которые
+     нарисованы кистью, тоже не сохраняются — они живут в холстах, а не в state.
+
+     Обратная сборка интерфейса идёт по явной таблице: держать её руками надёжнее,
+     чем угадывать связь контрола с полем по имени.                             */
+  var CONF_SKIP = { img: 1, url: 1, ver: 1, custom: 1 };
+
+  function confDump() {
+    var out = {};
+    Object.keys(state).forEach(function (k) {
+      if (CONF_SKIP[k]) return;
+      var v = state[k];
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        var o = {};
+        Object.keys(v).forEach(function (kk) { if (!CONF_SKIP[kk]) o[kk] = v[kk]; });
+        out[k] = o;
+      } else out[k] = v;
+    });
+    return { app: 'xrpl-pixel', version: 1, state: out };
+  }
+
+  // id контрола -> путь в state. Тип берём из самого элемента.
+  var CONF_UI = {
+    'tx-w': 'size.w', 'tx-h': 'size.h',
+    'tx-detail': 'texture.detail', 'tx-density': 'texture.density',
+    'im-detail': 'image.detail', 'im-contrast': 'image.contrast', 'im-bright': 'image.bright',
+    'tt-value': 'text.value', 'tt-font': 'text.font', 'tt-detail': 'text.detail',
+    'el-scale': 'elScale', 'el-rot': 'elRot', 'c-fg': 'fg',
+    'code-size': 'code.size', 'code-share': 'code.share', 'code-font': 'code.font',
+    'gr-ang': 'grad.ang', 'c-g1': 'grad.c1', 'c-g2': 'grad.c2', 'c-g3': 'grad.c3',
+    'rv-manual': 'rev.manual', 'rv-soft': 'rev.soft', 'rv-ang': 'rev.ang',
+    'rv-jag': 'rev.jag', 'rv-drift': 'rev.drift', 'rv-tilt': 'rev.tilt',
+    'rv-grain': 'rev.grain', 'rv-cycles': 'rev.cycles',
+    'ed-levels': 'edge.levels', 'ed-share': 'edge.share', 'ed-width': 'edge.width',
+    'ed-step': 'edge.step', 'ed-dash': 'edge.dash', 'c-ed': 'edge.color',
+    'an-speed': 'anim.speed', 'an-scr': 'anim.scrSpeed', 'an-amp': 'anim.amp',
+    'an-sh-amp': 'anim.shAmp', 'an-sh-speed': 'anim.shSpeed', 'an-dur': 'anim.dur',
+    'mask-size': 'mask.size', 'c-bg': 'bg.color', 'ex-fmt': 'exp.fmt',
+    'ov-opacity': 'over.opacity', 'ov-scale': 'over.scale', 'ov-x': 'over.x', 'ov-y': 'over.y'
+  };
+  // Сегменты и чипы: группа -> путь. Значение сверяется с data-атрибутом кнопки.
+  var CONF_SEG = {
+    shape: ['shape', 'v'], 'im-style': ['image.style', 'v'],
+    'gr-on': ['grad.on', 'v'], 'rv-on': ['rev.on', 'v'],
+    'rv-variant': ['rev.variant', 'v'], 'rv-curve': ['rev.curve', 'v'], 'rv-dir': ['rev.dir', 'v'],
+    'ed-on': ['edge.on', 'v'], 'ed-photo': ['edge.photo', 'v'], 'ed-pattern': ['edge.pattern', 'v'],
+    'an-fps': ['anim.fps', 'v'], 'an-loop': ['anim.loop', 'v'], 'bg-fit': ['bg.fit', 'v'],
+    'ov-on': ['over.on', 'v'], 'ov-fit': ['over.fit', 'v'],
+    'mask-pick': ['mask.layer', 'v'], 'mask-tool': ['mask.tool', 'v']
+  };
+
+  function confGet(path) {
+    var p = path.split('.'), v = state;
+    for (var i = 0; i < p.length; i++) v = v[p[i]];
+    return v;
+  }
+  function confSet(path, val) {
+    var p = path.split('.'), o = state;
+    for (var i = 0; i < p.length - 1; i++) o = o[p[i]];
+    o[p[p.length - 1]] = val;
+  }
+  function deepMerge(dst, src) {
+    Object.keys(src).forEach(function (k) {
+      if (CONF_SKIP[k] || !(k in dst)) return;
+      var a = dst[k], b = src[k];
+      if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a)) deepMerge(a, b);
+      else if (typeof a === typeof b || Array.isArray(a)) dst[k] = b;
+    });
+  }
+
+  // Прогоняем значения из state обратно в DOM и дёргаем 'input'/'click' — так
+  // срабатывают те же обработчики, что и при ручной правке, и подписи с
+  // зависимыми панелями обновляются сами.
+  function confApplyUI() {
+    /* Режим фона и вкладку запоминаем ДО прогона таблицы: правка «Цвета фона»
+       сама переключает режим на «Свой цвет», и если спросить state после неё,
+       восстановится не тот режим, что лежал в пресете.                        */
+    var wantBg = state.bg.mode, wantTab = state.tab;
+    Object.keys(CONF_UI).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      var v = confGet(CONF_UI[id]);
+      if (v === undefined || v === null) return;
+      el.value = v;
+      el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+    });
+    Object.keys(CONF_SEG).forEach(function (gid) {
+      var g = document.getElementById(gid);
+      if (!g) return;
+      var want = String(confGet(CONF_SEG[gid][0]));
+      var btn = g.querySelector('button[data-v="' + want + '"]');
+      if (btn && !btn.classList.contains('is-on')) btn.click();
+    });
+    // Переключатели со своими data-атрибутами
+    [['[data-anim]', 'anim', 'anim.on'], ['[data-code]', 'code', 'code.on'],
+     ['[data-clust]', 'clust', 'code.clustered']].forEach(function (t) {
+      var want = String(confGet(t[2]));
+      var b = document.querySelector(t[0] + '[data-' + t[1] + '="' + want + '"]');
+      if (b && !b.classList.contains('is-on')) b.click();
+    });
+    [['im', 'image.invert'], ['tt', 'text.invert']].forEach(function (t) {
+      var want = String(confGet(t[1]));
+      var b = document.querySelector('[data-for="' + t[0] + '"][data-inv="' + want + '"]');
+      if (b && !b.classList.contains('is-on')) b.click();
+    });
+    document.querySelectorAll('#anim-modes button').forEach(function (b) {
+      var want = !!state.anim.modes[b.dataset.m];
+      if (b.classList.contains('is-on') !== want) b.click();
+    });
+    var bgBtn = document.querySelector('#bg-modes button[data-bg="' + wantBg + '"]');
+    if (bgBtn) bgBtn.click();
+    // Вкладку переключаем кнопкой, иначе панель осталась бы от прежней, а кадр
+    // рисовался бы уже по новой.
+    var tabBtn = document.querySelector('[data-tab="' + wantTab + '"]');
+    if (tabBtn && !tabBtn.classList.contains('is-active')) tabBtn.click();
+    if (window.__renderGlyphs) window.__renderGlyphs();
+    syncTransport(); syncHint(); render();
+  }
+
+  document.getElementById('tp-save').addEventListener('click', function () {
+    var json = JSON.stringify(confDump(), null, 2);
+    saveBlob(new Blob([json], { type: 'application/json' }), 'xrpl-pixel-настройки.json');
+  });
+
+  document.getElementById('tp-conf-file').addEventListener('change', function (e) {
+    var f = e.target.files[0];
+    if (!f) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      var data;
+      try { data = JSON.parse(fr.result); } catch (err) {
+        alert('Это не файл настроек: не разбирается как JSON.'); return;
+      }
+      if (!data || data.app !== 'xrpl-pixel' || !data.state) {
+        alert('Это файл не от этого конфигуратора.'); return;
+      }
+      deepMerge(state, data.state);
+      confApplyUI();
+    };
+    fr.readAsText(f);
+    e.target.value = '';           // тот же файл можно загрузить повторно
+  });
+
   window.addEventListener('resize', syncHead);
   window.__tpSync = syncTransport;    // startAnim/stopAnim объявлены выше транспорта
   syncTransport();
